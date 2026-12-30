@@ -1,5 +1,5 @@
 import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
-import { INK, PAIR, STICKERS, cicak, drawSticker, kakek, nenek, svgImage } from './art.js';
+import { INK, PAIR, STICKERS, cicak, drawSticker, kadal, kakek, nenek, svgImage } from './art.js';
 import { Net } from './net.js';
 
 const $ = (s) => document.querySelector(s);
@@ -58,7 +58,7 @@ $('#faceReset').onclick = () => { store.set('face', ''); net.send({ t: 'face', i
 // ---------- hiasan ----------
 for (const el of $$('[data-art]')) {
   const [name, mood] = el.dataset.art.split(':');
-  el.innerHTML = { kakek, nenek, cicak }[name](mood);
+  el.innerHTML = { kakek, nenek, cicak, kadal }[name](mood);
 }
 const banner = (msg) => { $('#banner').hidden = !msg; $('#banner').textContent = msg || ''; };
 const flash = (msg) => { banner(msg); clearTimeout(flash.t); flash.t = setTimeout(() => net?.open !== false && banner(''), 2500); };

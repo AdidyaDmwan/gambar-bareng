@@ -54,6 +54,20 @@ export const cicak = () => `<svg class="art cicak" viewBox="0 0 120 80" aria-hid
   <path d="M120 26C98 22 92 14 74 12 40 4 6 18 6 42s36 32 66 26c18-3 26-12 48-14Z" fill="#a8d94a" ${line}/>
   ${eye(44, 22, 17, -4, 2, 4)}${eye(46, 58, 17, -4, -1, 4)}<path d="M10 46q8 4 14 1" fill="none" ${line}/></svg>`;
 
+/** Kadal penakut, versi utuh. Selalu memeluk ekornya sendiri. mood: takut | kaget */
+export function kadal(mood = 'takut') {
+  const shock = mood === 'kaget', skin = '#a8d94a';
+  return `<svg class="art kadal" viewBox="0 0 160 180" aria-hidden="true">
+  <path d="M96 150c40 16 62-14 46-40-12-18-36-8-30 10 4 10 16 8 16-1" fill="none" stroke="${INK}" stroke-width="24" stroke-linecap="round"/><path d="M96 150c40 16 62-14 46-40-12-18-36-8-30 10 4 10 16 8 16-1" fill="none" stroke="${skin}" stroke-width="12" stroke-linecap="round"/>
+  <path d="M58 158l-6 14H34M88 158l6 14h18" fill="none" ${line}/>
+  <path d="M50 92c-10 26-10 50-2 66 16 8 34 8 50 0 8-18 6-44-4-66Z" fill="${skin}" ${line}/><path d="M60 122q12 6 26 0M58 138q14 6 30 0" fill="none" stroke="#6f9e2a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M16 74c0-26 26-34 58-34s56 10 56 34-24 34-56 34-58-10-58-34Z" fill="${skin}" ${line}/>
+  <path d="M60 42l4-16 10 14 8-16 8 18" fill="#7b4bb3" ${line}/>
+  ${shock ? eye(42, 42, 30, 4, 4, 4) + eye(106, 40, 34, -4, 4, 4) : eye(44, 50, 23, 5, 5, 6) + eye(102, 48, 26, -5, 5, 6)}
+  ${shock ? `<path d="M46 84q28-10 56 0-4 24-28 24T46 84Z" fill="${mouth}" ${line}/>` : `<path d="M46 90q7-9 14 0t14 0 14 0 12-3" fill="none" ${line}/>`}
+  ${shock ? `<path d="M50 122C22 122 22 96 10 90M94 122c14 0 16-6 20-14" fill="none" ${line}/>` : `<path d="M52 118c-12 14 4 26 18 18M94 118c12 12 2 26-14 20" fill="none" ${line}/>`}</svg>`;
+}
+
 export const PAIR = [kakek, nenek];
 
 export const STICKERS = [
