@@ -93,6 +93,7 @@ export class Room extends DurableObject {
     if (slot !== 0 && slot !== 1) return;
     const g = this.g, other = 1 - slot;
 
+    if (m.t === 'face') return this.setFace(slot, m.img);
     if (g.phase === 'draw' && this.drawMessage(m, slot, other)) return;
 
     if (g.phase === 'lobby') {
@@ -120,6 +121,16 @@ export class Room extends DurableObject {
     await this.save();
     this.broadcast();
   }
+
+  /** Gambar karakter milik pemain. Ikut terhapus bersama room. */
+  async setFace(slot, img) {
+    const ok = typeof img === 'string' && img.length <= 400_000 && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(img);
+    if (!ok && img !== null) return;
+    await (ok ? this.ctx.storage.put('face:' + slot, img) : this.ctx.storage.delete('face:' + slot));
+    const faces = await this.faces();
+    for (const s of [0, 1]) this.send(s, { t: 'faces', faces });
+  }
+  async faces() { return Promise.all([0, 1].map(async (s) => (await this.ctx.storage.get('face:' + s)) ?? null)); }
 
   /** Goresan live. Mengembalikan true kalau pesannya sudah ditangani. */
   drawMessage(m, slot, other) {
@@ -179,10 +190,13 @@ export class Room extends DurableObject {
     const old = this.socketOf(slot);
     if (old && old !== ws) { old.serializeAttachment(null); old.send('{"t":"replaced"}'); old.close(4001, 'dibuka di tempat lain'); }
     ws.serializeAttachment({ slot });
+    if (g.players[slot]?.pid !== pid) await this.ctx.storage.delete('face:' + slot);
     g.players[slot] = { pid, name };
     this.live[slot] = null;
     await this.save();
     this.broadcast();
+    const faces = await this.faces();
+    for (const s of [0, 1]) this.send(s, { t: 'faces', faces, fresh: s === slot });
     if (g.phase === 'final') {
       for (let r = 1; r <= ROUNDS; r++) for (const s of [0, 1]) this.sendDrawing(slot, s, r, await this.stored(r, s));
     } else if (g.round) {

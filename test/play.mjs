@@ -53,6 +53,15 @@ await hp.click('[data-v="60"]'); await hp.click('summary'); await hp.fill('.secr
 await lap.waitForFunction(() => /menitip 1/.test(document.querySelector('#seat1').textContent));
 await hp.waitForTimeout(300); await shot('2-lobi');
 
+// Gambar sendiri sebagai karakter, terlihat oleh keduanya
+await hp.setInputFiles('#faceFile', { name: 'bukan.png', mimeType: 'image/png', buffer: Buffer.from('rusak') });
+await hp.waitForSelector('#faceError:not(:empty)');
+await hp.setInputFiles('#faceFile', OUT + '1-depan-laptop.png');
+for (const p of [hp, lap]) await p.waitForSelector('#seat1 img.own');
+assert.equal(await lap.locator('#seat0 img.own').count(), 0);
+await hp.reload(); await on(hp, 'lobby'); await hp.waitForSelector('#seat1 img.own'); await shot('2b-gambar-sendiri');
+await hp.click('#faceReset'); await lap.waitForSelector('#seat1 svg');
+
 // Orang ketiga ditolak
 const third = await open(); await third.goto(URL_); await third.fill('#sandi', sandi); await third.click('.btn'); await on(third, 'home');
 await third.fill('#name', 'Tamu'); await third.fill('#code', code); await third.click('#joinForm .btn');

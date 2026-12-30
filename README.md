@@ -39,4 +39,6 @@ Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendiri
 - `public/board.js`: kanvas, kuas, ember warna, dan undo
 - `public/app.js`, `public/style.css`: tampilan
 
+Di lobi, setiap pemain bisa memakai gambar dari perangkatnya sebagai karakter. Gambar itu tersimpan di browser pemain dan di room, tidak pernah di repo ini.
+
 Server menyimpan gambar sementara dan menghapusnya setelah room tidak dipakai sekitar 24 jam. Font Grandstander memakai lisensi OFL (`public/fonts/OFL.txt`).

@@ -19,6 +19,42 @@ const tool = { kind: 'brush', c: 0, w: 1 };
 const now = () => Date.now() + skew;
 const who = (s) => S?.players[s]?.name ?? 'Kursi kosong';
 
+// ---------- karakter ----------
+// Pemain boleh memakai gambar sendiri. Gambarnya dikecilkan di perangkat, lalu dibagikan hanya ke room ini.
+const faces = [null, null];
+function character(slot, mood) {
+  if (!faces[slot]) { const d = document.createElement('div'); d.innerHTML = PAIR[slot](mood); return d.firstChild; }
+  const img = new Image();
+  img.src = faces[slot]; img.alt = ''; img.className = 'art own';
+  return img;
+}
+function paintFaces() {
+  for (const el of $$('[data-char]')) { const [slot, mood] = el.dataset.char.split(':'); el.replaceChildren(character(+slot, mood)); }
+  $('#cover').replaceChildren();
+  if (S?.phase === 'lobby') showLobby();
+  if (S?.phase === 'draw') showDraw();
+}
+async function shrink(file) {
+  const bmp = await createImageBitmap(file), c = document.createElement('canvas');
+  for (const max of [420, 300, 200]) {
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/webp', 0.85);
+    if (url.length < 300000) return url;
+  }
+  throw new Error('terlalu besar');
+}
+$('#faceFile').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  $('#faceError').textContent = '';
+  try { const img = await shrink(file); store.set('face', img); net.send({ t: 'face', img }); }
+  catch { $('#faceError').textContent = 'Gambar itu tidak bisa dibuka. Coba file JPG atau PNG.'; }
+};
+$('#faceReset').onclick = () => { store.set('face', ''); net.send({ t: 'face', img: null }); };
+
 // ---------- hiasan ----------
 for (const el of $$('[data-art]')) {
   const [name, mood] = el.dataset.art.split(':');
@@ -88,6 +124,11 @@ function receive(m) {
     case 'draw': onDrawing(m); break;
     case 'need': sendMine(); break;
     case 'busy': busy(); break;
+    case 'faces':
+      faces[0] = m.faces[0]; faces[1] = m.faces[1];
+      paintFaces();
+      if (!faces[S.you] && m.fresh && store.get('face')) net.send({ t: 'face', img: store.get('face') });
+      break;
     case 's':
       if (peer.live?.i !== m.i) { if (peer.live) peer.end(); peer.begin(m); }
       peer.extend(m.p);
@@ -139,11 +180,12 @@ function showLobby() {
   for (const s of [0, 1]) {
     const p = S.players[s], seat = $('#seat' + s);
     seat.classList.toggle('empty', !p?.online);
-    seat.innerHTML = PAIR[s](p?.online ? 'senang' : 'kaget') + '<b></b><small></small>';
+    seat.replaceChildren(character(s, p?.online ? 'senang' : 'kaget'), document.createElement('b'), document.createElement('small'));
     seat.querySelector('b').textContent = p ? p.name + (s === S.you ? ' (kamu)' : '') : 'Belum datang';
     seat.querySelector('small').textContent = p && !p.online ? 'sedang terputus' : p?.secrets ? `menitip ${p.secrets} prompt rahasia` : '';
   }
   for (const g of $$('[data-set]')) for (const b of g.children) b.setAttribute('aria-pressed', String(S.settings[g.dataset.set]) === b.dataset.v);
+  $('#faceReset').hidden = !faces[S.you];
   const both = S.players.every((p) => p?.online);
   $('#start').disabled = !both;
   $('#start').textContent = both ? 'Mulai menggambar' : 'Menunggu lawan main…';
@@ -260,7 +302,7 @@ function showDraw() {
   $('#done').textContent = me ? 'Lanjut gambar' : they ? 'Selesai juga' : 'Selesai';
   $('.paper.mine').classList.toggle('locked', me);
   $('#cover').hidden = !S.settings.surprise;
-  if (S.settings.surprise && !$('#cover').children.length) $('#cover').innerHTML = PAIR[1 - S.you]('senang') + '<b>Rahasia</b>';
+  if (S.settings.surprise && !$('#cover').children.length) { const b = document.createElement('b'); b.textContent = 'Rahasia'; $('#cover').append(character(1 - S.you, 'senang'), b); }
   if (they) flash(`${who(1 - S.you)} sudah selesai.`);
 }
 function busy() { $('#cover').classList.add('busy'); clearTimeout(busy.t); busy.t = setTimeout(() => $('#cover').classList.remove('busy'), 500); }
@@ -329,14 +371,15 @@ async function poster(rounds) {
   const c = document.createElement('canvas');
   c.width = W; c.height = blockH * rounds.length + 60;
   const x = c.getContext('2d');
-  x.fillStyle = '#3a1f4d'; x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = '#2c1540'; x.lineWidth = 6;
+  x.fillStyle = '#14444c'; x.fillRect(0, 0, c.width, c.height);
+  x.strokeStyle = '#0f3239'; x.lineWidth = 6;
   for (let i = 0; i < c.height; i += 110) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
   await document.fonts.load('900 40px Grandstander');
-  const art = await Promise.all([svgImage(kakek('kaget')), svgImage(nenek('senang'))]);
+  const art = await Promise.all([0, 1].map(async (s) => { if (!faces[s]) return svgImage(PAIR[s](s ? 'senang' : 'kaget')); const i = new Image(); i.src = faces[s]; await i.decode(); return i; }));
+  const stamp = (img, bx, by) => { const k = Math.min(180 / img.width, 216 / img.height), w = img.width * k, h = img.height * k; x.drawImage(img, bx + (180 - w) / 2, by + (216 - h) / 2, w, h); };
   rounds.forEach((r, n) => {
     const top = n * blockH;
-    x.drawImage(art[0], 50, top + 26, 180, 216); x.drawImage(art[1], W - 230, top + 26, 180, 216);
+    stamp(art[0], 50, top + 26); stamp(art[1], W - 230, top + 26);
     x.fillStyle = '#ffc93c'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '900 68px Grandstander, sans-serif';
     const rows = wrap(x, (S.prompts ?? { [r - 1]: S.prompt })[r - 1].text, W - 520);
@@ -350,7 +393,7 @@ async function poster(rounds) {
       x.fillText(who(s), px + P / 2, py + P + 66, P);
     });
   });
-  x.fillStyle = '#d9b3d6'; x.font = '700 32px Grandstander, sans-serif';
+  x.fillStyle = '#a5d8cf'; x.font = '700 32px Grandstander, sans-serif';
   x.fillText('Gambreng, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, c.height - 38);
   return c;
 }
