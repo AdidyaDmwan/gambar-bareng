@@ -1,6 +1,6 @@
 import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
-import { INK, PAIR, STICKERS, cicak, drawSticker, kadal, kakek, nenek, sampul, svgImage } from './art.js';
-import { PERMAINAN } from './permainan.js';
+import { INK, PAIR, SAMPUL, STICKERS, cicak, drawSticker, kadal, kakek, nenek, svgImage } from './art.js';
+import { PERMAINAN, permainan } from './permainan.js';
 import { Net } from './net.js';
 
 const $ = (s) => document.querySelector(s);
@@ -18,6 +18,10 @@ let gid = null;
 const mine = new Board($('#mine')), peer = new Board($('#peer'));
 const tool = { kind: 'brush', c: 0, w: 1 };
 const now = () => Date.now() + skew;
+// Tebak Gambar dan Lanjut Gambar memakai satu kertas (#mine), yang digambar oleh satu orang per giliran.
+const solo = () => S.game !== 'gambar';
+const iDraw = () => !solo() || S.artist === S.you;
+const incoming = () => (solo() ? mine : peer);
 const who = (s) => S?.players[s]?.name ?? 'Kursi kosong';
 
 // ---------- karakter ----------
@@ -62,7 +66,7 @@ function saveFace(img) { if (S) net.send({ t: 'face', img }); else { faces[0] = 
 // ---------- hiasan ----------
 for (const el of $$('[data-art]')) {
   const [name, mood] = el.dataset.art.split(':');
-  el.innerHTML = { kakek, nenek, cicak, kadal, sampul }[name](mood);
+  el.innerHTML = { kakek, nenek, cicak, kadal }[name](mood);
 }
 const banner = (msg) => { $('#banner').hidden = !msg; $('#banner').textContent = msg || ''; };
 const flash = (msg) => { banner(msg); clearTimeout(flash.t); flash.t = setTimeout(() => net?.open !== false && banner(''), 2500); };
@@ -161,53 +165,87 @@ function receive(m) {
       paintFaces();
       if (S && !faces[S.you] && m.fresh && store.get('face')) net.send({ t: 'face', img: store.get('face') });
       break;
-    case 's':
-      if (peer.live?.i !== m.i) { if (peer.live) peer.end(); peer.begin(m); }
-      peer.extend(m.p);
+    case 's': {
+      const b = incoming();
+      if (b.live?.i !== m.i) { if (b.live) b.end(); b.begin(m); }
+      b.extend(m.p);
       break;
-    case 'e': if (peer.live?.i === m.i) peer.end(); break;
-    case 'op': peer.add(m.op); break;
-    case 'undo': peer.undo(); break;
+    }
+    case 'e': if (incoming().live?.i === m.i) incoming().end(); break;
+    case 'op': incoming().add(m.op); break;
+    case 'undo': incoming().undo(); break;
   }
 }
-const sendMine = () => net.send({ t: 'mine', gid: S.gid, round: S.round, ops: mine.ops });
+const sendMine = () => net.send({ t: 'mine', gid: S.gid, round: S.round, ops: mine.own });
 const slotOf = (ops, round, slot) => ((draws[round] ||= {})[slot] = ops);
 
 function onDrawing(m) {
   if (m.gid !== gid) return;
+  if (m.fin) { slotOf(m.ops, m.round, m.slot); if (S.phase === 'final') laterAlbum(); return; }
   const live = m.round === S.round && (S.phase === 'draw' || S.phase === 'countdown');
-  if (live && m.slot === S.you) {
+  if (live && solo() && !iDraw()) {
+    if (m.slot === S.artist) { mine.sync([...before(), ...m.ops], before().length); mine.key = key(); }
+  } else if (live && m.slot === S.you) {
     // Setelah sambungan putus, versi di layar ini lebih baru daripada versi server.
-    if (mine.key === key() && mine.ops.length) { sendMine(); return; }
-    mine.reset(m.ops); mine.key = key();
+    if (mine.key === key() && mine.own.length) { sendMine(); return; }
+    mine.sync([...before(), ...m.ops], before().length); mine.key = key();
   } else if (live) peer.reset(m.ops);
   slotOf(m.ops, m.round, m.slot);
   if (S.phase === 'reveal' && m.round === S.round) paintReveal();
-  if (S.phase === 'final') paintAlbum();
+}
+/** Isi kertas sebelum giliran ini. Hanya Lanjut Gambar yang meneruskan kertas lama. */
+function before() {
+  if (S.game !== 'lanjut') return [];
+  const out = [];
+  for (let r = 1; r < S.round; r++) for (const s of [0, 1]) out.push(...(draws[r]?.[s] ?? []));
+  return out;
 }
 const key = () => `${S.gid}:${S.round}`;
 
 function onState(m) {
-  const before = S;
+  const old = S;
   let invite = false;
   skew = m.now - Date.now();
   if (m.gid !== gid) { gid = m.gid; for (const k in draws) delete draws[k]; }
   S = m;
   if (wanted && m.phase === 'lobby') { net.send({ t: 'pick', id: wanted }); wanted = null; }
-  if (m.phase === 'lobby' && m.at[1 - m.you] && !m.at[m.you] && before?.at[1 - m.you] !== m.at[1 - m.you]) invite = true;
-  if (m.phase === 'countdown' && mine.key !== key()) { finishStroke(); mine.reset([]); peer.reset([]); mine.key = key(); }
-  if (before?.phase === 'draw' && m.phase !== 'draw') finishStroke();
-  document.body.dataset.screen = m.phase;
-  const changed = before?.phase !== m.phase || before?.round !== m.round;
+  if (m.phase === 'lobby' && m.at[1 - m.you] && m.at[m.you] !== m.at[1 - m.you] && old?.at[1 - m.you] !== m.at[1 - m.you]) invite = true;
+  if (m.phase === 'countdown' && mine.key !== key()) { finishStroke(); mine.sync(before(), before().length); peer.reset([]); mine.key = key(); outbox = []; }
+  if (old?.phase === 'draw' && m.phase !== 'draw') finishStroke();
+  // Di Lanjut Gambar kertasnya tetap terlihat saat pergantian giliran.
+  document.body.dataset.screen = m.phase === 'countdown' && m.game === 'lanjut' && m.round > 1 ? 'draw' : m.phase;
+  const changed = old?.phase !== m.phase || old?.round !== m.round;
   if (changed) { scrollTo(0, 0); $('#theirs').classList.remove('big'); disarmClear(); banner(''); }
 
-  for (const el of $$('[data-round]')) el.textContent = `Ronde ${m.round} dari ${m.rounds}`;
-  for (const el of $$('[data-prompt]')) el.textContent = m.prompt?.text ?? '';
-  $('[data-by]').textContent = m.prompt?.by ? `Titipan rahasia dari ${m.prompt.by}` : '';
-  $('[data-name=me]').textContent = who(m.you);
+  for (const el of $$('[data-round]')) el.textContent = roundText();
+  for (const el of $$('[data-prompt]')) showPrompt(el);
+  $('[data-by]').textContent = byText();
+  $('#swap').hidden = !(m.game === 'tebak' && m.phase === 'countdown' && iDraw() && !m.swapped);
+  $('[data-name=me]').textContent = who(solo() ? m.artist ?? m.you : m.you);
   $('[data-name=peer]').textContent = who(1 - m.you) + (m.players[1 - m.you]?.online ? '' : ' (terputus)');
-  if (invite) flash(`${who(1 - m.you)} mengajakmu main.`);
-  ({ lobby: showLobby, setup: showSetup, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && paintAlbum() }[m.phase])?.();
+  if (invite) flash(`${who(1 - m.you)} mengajakmu main ${permainan(m.at[1 - m.you]).name}.`);
+  ({ lobby: showLobby, setup: showSetup, countdown: showDraw, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && laterAlbum() }[m.phase])?.();
+  if (changed && m.phase === 'draw' && m.game === 'tebak' && !iDraw()) { $('#guess').value = ''; if (matchMedia('(pointer: fine)').matches) $('#guess').focus(); }
+  if (changed && m.phase !== 'draw') $('#guess').blur();
+}
+function roundText() {
+  if (S.game === 'tebak') return `Kata ${S.round} dari ${S.rounds}`;
+  return S.game === 'lanjut' ? `Ronde ${Math.ceil(S.round / 2)} dari ${S.rounds / 2}` : `Ronde ${S.round} dari ${S.rounds}`;
+}
+function showPrompt(el) {
+  const p = S.prompt;
+  if (S.game === 'lanjut') el.textContent = !S.artist && S.artist !== 0 ? '' : S.round === 1 ? 'Gambar bebas' : iDraw() ? 'Giliranmu, lanjutkan!' : `Giliran ${who(S.artist)}`;
+  else if (p?.mask) {
+    el.replaceChildren(...p.mask.split(' ').map((w) => { const s = document.createElement('span'); s.className = 'mask'; s.append(...[...w].map((c) => Object.assign(document.createElement('i'), { textContent: c === '_' ? '' : c, className: c === '-' ? 'dash' : '' }))); return s; }));
+    el.setAttribute('aria-label', `Kata dengan ${p.mask.replace(/[ -]/g, '').length} huruf`);
+    return;
+  } else el.textContent = p?.text ?? (S.game === 'tebak' ? 'Siap-siap menebak' : '');
+  el.removeAttribute('aria-label');
+}
+function byText() {
+  if (S.game === 'tebak') return iDraw() ? 'Kamu yang menggambar. Jangan ditulis, ya.' : `${who(S.artist)} yang menggambar.`;
+  if (S.game === 'lanjut') return iDraw() ? 'Kamu yang mulai. Gambar apa saja.' : `${who(S.artist)} yang mulai.`;
+  return S.prompt?.by ? `Titipan rahasia dari ${S.prompt.by}` : '';
 }
 
 // ---------- lobi ----------
@@ -223,7 +261,7 @@ function showSeats() {
 $('#games').append(...PERMAINAN.map((g) => {
   const b = document.createElement('button');
   b.className = 'game'; b.dataset.play = g.id;
-  b.innerHTML = `<span class="cover-art">${sampul()}</span><b>${g.name}</b><small>${g.about}</small><em></em>`;
+  b.innerHTML = `<span class="cover-art">${SAMPUL[g.id]()}</span><b>${g.name}</b><small>${g.about}</small><em></em>`;
   return b;
 }), Object.assign(document.createElement('div'), { className: 'soon', innerHTML: `<div>${kadal('kaget')}</div><p><b>Segera hadir</b>Game dan fitur lainnya sedang disiapkan.</p>` }));
 for (const b of $$('[data-play]')) b.onclick = () => play(b.dataset.play);
@@ -237,30 +275,47 @@ function showLobby() {
   $('#noRoom').hidden = !!S; $('#inRoom').hidden = !S;
   $('#roomCode').textContent = S?.code ?? '';
   showSeats();
-  const waiting = S?.at[me] === 'gambar', called = !waiting && peer?.online && S?.at[1 - me] === 'gambar';
-  $('#feature').classList.toggle('called', !!called);
-  $('#featureTag').textContent = called ? `${peer.name} mengajakmu` : 'Gambar Bareng';
-  $('#featureHint').textContent = !waiting ? 'Gambar di waktu yang sama, lalu lihat siapa yang paling ngawur.'
+  const picked = S?.at[me] ?? null, theirs = (peer?.online && S?.at[1 - me]) || null;
+  const label = (id) => (picked === id ? 'Batal' : theirs === id ? 'Ikut main' : 'Mulai main');
+  // Kartu utama mengikuti ajakan teman, lalu pilihan sendiri, lalu Tebak Gambar.
+  const g = permainan(theirs ?? picked ?? 'tebak'), waiting = picked === g.id, called = !waiting && theirs === g.id;
+  $('#feature').classList.toggle('called', called);
+  $('#featureTag').textContent = called ? `${peer.name} mengajakmu main ${g.name}` : g.name;
+  $('#featureTitle').textContent = g.title;
+  if ($('#featureArt').dataset.id !== g.id) { $('#featureArt').dataset.id = g.id; $('#featureArt').innerHTML = SAMPUL[g.id](); }
+  $('#featureHint').textContent = !waiting ? g.hint
     : !peer ? `Kirim kode ${S.code} ke teman mainmu. Permainan dibuka setelah dia datang dan ikut.`
       : peer.online ? `Menunggu ${peer.name} menekan "Ikut main".` : `${peer.name} sedang terputus. Tunggu sebentar.`;
-  const label = waiting ? 'Batal' : called ? 'Ikut main' : 'Mulai main';
-  $('.feature [data-play]').textContent = label;
-  $('.game em').textContent = waiting ? 'Menunggu' : label;
+  $('#featurePlay').textContent = label(g.id);
+  $('#featurePlay').onclick = () => play(g.id);
+  for (const b of $$('.game')) b.querySelector('em').textContent = picked === b.dataset.play ? 'Menunggu' : label(b.dataset.play);
 }
 for (const b of $$('[data-lobby]')) b.onclick = () => net.send({ t: 'lobby' });
 
-// ---------- persiapan Gambar Bareng ----------
+// ---------- persiapan ----------
 function showSetup() {
+  const game = permainan(S.game);
   showSeats();
+  $('#gameName').textContent = game.name;
+  $('#rules').textContent = game.rules; $('#rules').hidden = !game.rules;
+  $('#secretBox').hidden = S.game !== 'gambar';
+  if ($('#options').dataset.id !== S.game) {
+    $('#options').dataset.id = S.game;
+    $('#options').replaceChildren(...game.options.map((o) => {
+      const f = document.createElement('fieldset');
+      f.innerHTML = `<legend>${o.legend}</legend><div class="pick" data-set="${o.key}">${o.values.map(([v, label]) => `<button data-v="${v}">${label}</button>`).join('')}</div>`;
+      return f;
+    }));
+  }
   for (const g of $$('[data-set]')) for (const b of g.children) b.setAttribute('aria-pressed', String(S.settings[g.dataset.set]) === b.dataset.v);
   const both = S.players.every((p) => p?.online);
   $('#start').disabled = !both;
-  $('#start').textContent = both ? 'Mulai menggambar' : 'Menunggu lawan main…';
+  $('#start').textContent = both ? game.start : 'Menunggu lawan main…';
   if (!$('#secretBox').contains(document.activeElement)) $$('.secret').forEach((el, i) => (el.value = S.mySecrets[i] ?? ''));
 }
-for (const g of $$('[data-set]')) g.onclick = (e) => {
-  const v = e.target.dataset.v;
-  if (v !== undefined) net.send({ t: 'settings', [g.dataset.set]: { dur: Number(v), surprise: v === 'true' }[g.dataset.set] ?? v });
+$('#options').onclick = (e) => {
+  const v = e.target.dataset.v, key = e.target.closest('[data-set]')?.dataset.set;
+  if (v !== undefined) net.send({ t: 'settings', [key]: permainan(S.game).options.find((o) => o.key === key).values.find(([x]) => String(x) === v)[0] });
 };
 $('#saveSecrets').onclick = () => { if (net.send({ t: 'secret', list: $$('.secret').map((e) => e.value) })) flash('Titipanmu aman.'); };
 $('#start').onclick = () => net.send({ t: 'start' });
@@ -277,7 +332,7 @@ $('#share').onclick = async () => {
 setInterval(() => {
   if (!S) return;
   const left = Math.max(0, S.endsAt - now());
-  if (S.phase === 'countdown') $('#count').textContent = Math.max(1, Math.min(5, Math.ceil(left / 1000)));
+  if (S.phase === 'countdown') $('#count').textContent = $('#handCount').textContent = Math.max(1, Math.min(5, Math.ceil(left / 1000)));
   if (S.phase !== 'draw') return;
   const sec = Math.ceil(left / 1000);
   $('#clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -287,7 +342,7 @@ setInterval(() => {
 }, 100);
 
 // ---------- menggambar ----------
-const canDraw = () => S?.phase === 'draw' && now() < S.endsAt && !S.done[S.you];
+const canDraw = () => S?.phase === 'draw' && iDraw() && now() < S.endsAt && !S.done[S.you];
 const box = $('#mine');
 let pointer = null, outbox = [], seq = 0;
 const opId = () => `${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -322,6 +377,7 @@ function flush() {
 }
 setInterval(flush, 40);
 function finishStroke() {
+  if (pointer === null) return; // goresan yang sedang berjalan milik lawan main
   pointer = null;
   if (!mine.live) return;
   flush();
@@ -329,7 +385,7 @@ function finishStroke() {
   net?.send({ t: 'e', i: op.i, n: op.p.length });
 }
 function put(op) { mine.add(op); net.send({ t: 'op', op }); }
-function undo() { if (!canDraw() || mine.live || !mine.ops.length) return; mine.undo(); net.send({ t: 'undo' }); }
+function undo() { if (!canDraw() || mine.live || !mine.own.length) return; mine.undo(); net.send({ t: 'undo' }); }
 
 $('#swatches').innerHTML = COLORS.map((c, i) => `<button data-c="${i}" style="--c:${c}" aria-label="Warna ${COLOR_NAMES[i]}"></button>`).join('');
 $('#sizes').innerHTML = WIDTHS.map((w, i) => `<button data-w="${i}" aria-label="Kuas ukuran ${i + 1}"><i style="--d:${[6, 11, 18, 27][i]}px"></i></button>`).join('');
@@ -353,9 +409,23 @@ $('#clear').onclick = () => {
   disarmClear.t = setTimeout(disarmClear, 2500);
 };
 $('#done').onclick = () => { finishStroke(); net.send({ t: 'done', v: !S.done[S.you] }); };
+$('#swap').onclick = () => net.send({ t: 'swap' });
+$('#guessForm').onsubmit = (e) => {
+  e.preventDefault();
+  const text = $('#guess').value.trim();
+  if (text && net.send({ t: 'guess', text })) $('#guess').value = '';
+  $('#guess').focus();
+};
+$('#giveUp').onclick = () => {
+  const b = $('#giveUp');
+  if (b.classList.contains('armed')) { disarmGiveUp(); net.send({ t: 'giveup' }); return; }
+  b.classList.add('armed'); b.textContent = 'Yakin?';
+  disarmGiveUp.t = setTimeout(disarmGiveUp, 2500);
+};
+function disarmGiveUp() { clearTimeout(disarmGiveUp.t); $('#giveUp').classList.remove('armed'); $('#giveUp').textContent = 'Menyerah'; }
 $('#theirs').onclick = () => $('#theirs').classList.toggle('big');
 addEventListener('keydown', (e) => {
-  if (S?.phase !== 'draw' || e.altKey) return;
+  if (S?.phase !== 'draw' || !iDraw() || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === 'z') { e.preventDefault(); undo(); return; }
   if (e.ctrlKey || e.metaKey) return;
@@ -365,12 +435,34 @@ addEventListener('keydown', (e) => {
 });
 
 function showDraw() {
+  const role = iDraw() ? 'artist' : 'watcher';
+  $('.draw').className = solo() ? `draw solo ${S.game} ${role}` : 'draw';
+  if (solo()) {
+    $('#cover').hidden = true;
+    $('.paper.mine').classList.remove('locked');
+    $('#done').hidden = S.game === 'tebak'; $('#clear').hidden = S.game === 'lanjut';
+    $('#done').textContent = 'Selesai';
+    $('#handoff').hidden = S.phase !== 'countdown';
+    $('#handText').textContent = iDraw() ? 'Giliranmu sebentar lagi' : `${who(S.artist)} meneruskan gambar`;
+    $('#watching').textContent = `${who(S.artist)} sedang menggambar. Tunggu giliranmu.`;
+    if (S.phase === 'countdown') $('#clock').textContent = '';
+    showFeed();
+    return;
+  }
+  $('#handoff').hidden = true; $('#done').hidden = $('#clear').hidden = false;
+  if (S.phase !== 'draw') return;
   const me = S.done[S.you], they = S.done[1 - S.you];
   $('#done').textContent = me ? 'Lanjut gambar' : they ? 'Selesai juga' : 'Selesai';
   $('.paper.mine').classList.toggle('locked', me);
   $('#cover').hidden = !S.settings.surprise;
   if (S.settings.surprise && !$('#cover').children.length) { const b = document.createElement('b'); b.textContent = 'Rahasia'; $('#cover').append(character(1 - S.you, 'senang'), b); }
   if (they) flash(`${who(1 - S.you)} sudah selesai.`);
+}
+function showFeed() {
+  const feed = $('#feed');
+  feed.replaceChildren(...S.guesses.map((g) => Object.assign(document.createElement('span'), { className: g.v, textContent: g.v === 'hampir' ? `${g.text} (hampir!)` : g.text })));
+  if (!S.guesses.length) feed.append(Object.assign(document.createElement('small'), { textContent: iDraw() ? `Tebakan ${who(1 - S.you)} muncul di sini.` : 'Tebakanmu muncul di sini.' }));
+  feed.scrollTo(feed.scrollWidth, feed.scrollHeight);
 }
 function busy() { $('#cover').classList.add('busy'); clearTimeout(busy.t); busy.t = setTimeout(() => $('#cover').classList.remove('busy'), 500); }
 
@@ -389,15 +481,23 @@ function paperEl(round, slot) {
   f.append(sheet(round, slot), cap);
   return f;
 }
-const order = () => [S.you, 1 - S.you];
-function paintReveal() { $('#revealPair').replaceChildren(...order().map((s) => paperEl(S.round, s))); }
+/** Kursi yang gambarnya ada di ronde itu, gambar sendiri lebih dulu. */
+const order = (round) => (solo() ? [0, 1].filter((s) => draws[round]?.[s]) : [S.you, 1 - S.you]);
+function paintReveal() { $('#revealPair').classList.toggle('one', solo()); $('#revealPair').replaceChildren(...order(S.round).map((s) => paperEl(S.round, s))); }
+const scoreText = () => `${who(0)} ${S.score[0]}, ${who(1)} ${S.score[1]}`;
+function verdictText() {
+  if (S.game !== 'tebak') return '';
+  const r = S.results[S.round];
+  return (r ? `${who(r.by)} menebak dalam ${r.sec} detik dan dapat ${r.points[r.by]} poin. ${who(1 - r.by)} dapat ${r.points[1 - r.by]}.` : 'Tidak tertebak, jadi belum ada poin.') + ` Skor: ${scoreText()}.`;
+}
 function showReveal(changed) {
   if (changed || S.stickers[S.round]) paintReveal();
+  $('#verdict').textContent = verdictText();
   const left = 10 - (S.stickers[S.round] ?? []).filter((s) => s.by === S.you).length, waiting = S.ready[S.you];
-  $('#stickHint').textContent = left ? `Tempel reaksi di gambar ${who(1 - S.you)}` : 'Stikermu habis untuk ronde ini.';
+  $('#stickHint').textContent = left ? `Tempel reaksi di gambar ${who(solo() ? S.artist : 1 - S.you)}` : 'Stikermu habis untuk ronde ini.';
   for (const b of $('#stickers').children) b.disabled = !left;
   $('#next').disabled = waiting;
-  $('#next').textContent = waiting ? `Menunggu ${who(1 - S.you)}…` : S.round < S.rounds ? 'Ronde berikutnya' : 'Lihat semua hasil';
+  $('#next').textContent = waiting ? `Menunggu ${who(1 - S.you)}…` : S.round < S.rounds ? (S.game === 'tebak' ? 'Kata berikutnya' : 'Ronde berikutnya') : 'Lihat semua hasil';
 }
 document.fonts.load('900 40px Grandstander').finally(() => {
   $('#stickers').replaceChildren(...STICKERS.map((s, k) => {
@@ -414,18 +514,55 @@ document.fonts.load('900 40px Grandstander').finally(() => {
 $('#next').onclick = () => net.send({ t: 'next' });
 
 // ---------- album & unduhan ----------
+// Gambar datang satu per satu, jadi album dilukis sekali setelah semuanya tiba.
+function laterAlbum() { clearTimeout(laterAlbum.t); laterAlbum.t = setTimeout(() => S?.phase === 'final' && paintAlbum(), 80); }
+function article(title, papers, className, onSave) {
+  const el = document.createElement('article'), h = document.createElement('h3'), pair = document.createElement('div');
+  h.textContent = title;
+  pair.className = className;
+  pair.append(...papers);
+  el.append(h, pair);
+  if (onSave) { const b = Object.assign(document.createElement('button'), { className: 'btn yellow small', textContent: 'Unduh ronde ini' }); b.onclick = onSave; el.append(b); }
+  return el;
+}
 function paintAlbum() {
-  $('#album').replaceChildren(...S.prompts.map((p, i) => {
-    const el = document.createElement('article'), h = document.createElement('h3'), pair = document.createElement('div'), b = document.createElement('button');
-    h.textContent = p.text;
-    pair.className = 'pair';
-    pair.append(...order().map((s) => paperEl(i + 1, s)));
-    b.className = 'btn yellow small';
-    b.textContent = 'Unduh ronde ini';
-    b.onclick = () => download([i + 1]);
-    el.append(h, pair, b);
-    return el;
-  }));
+  const [a, b] = S.score;
+  $('#finalTitle').textContent = S.game === 'gambar' ? 'Tiga ronde, dua korban' : S.game === 'lanjut' ? 'Karya kalian berdua' : a === b ? 'Seri!' : `${who(a > b ? 0 : 1)} menang!`;
+  $('#finalScore').textContent = S.game === 'tebak' ? scoreText() : '';
+  $('#saveAll').textContent = S.game === 'gambar' ? 'Unduh semua ronde' : S.game === 'tebak' ? 'Unduh semua gambar' : 'Unduh gambar';
+  if (S.game === 'gambar') $('#album').replaceChildren(...S.prompts.map((p, i) => article(p.text, order(i + 1).map((s) => paperEl(i + 1, s)), 'pair', () => download([i + 1]))));
+  else if (S.game === 'tebak') $('#album').replaceChildren(article('Semua kata', S.prompts.flatMap((p, i) => order(i + 1).map((s) => { const f = paperEl(i + 1, s); f.lastChild.textContent = `${p.text} (${who(s)})`; f.classList.toggle('missed', !S.results[i + 1]); return f; })), 'shots'));
+  else {
+    const { last, steps } = journey();
+    const f = document.createElement('figure');
+    f.className = 'paper'; f.append(last);
+    $('#album').replaceChildren(article('Hasil akhir', [f], 'pair one'), article('Dari giliran ke giliran', steps, 'shots'));
+  }
+}
+/** Lanjut Gambar: gambar akhir, dan potret kecil kertasnya setelah setiap giliran. */
+function journey() {
+  const board = new Board(document.createElement('canvas')), steps = [];
+  for (let r = 1; r <= S.rounds; r++) for (const s of order(r)) {
+    for (const op of draws[r][s]) board.paint(op);
+    const c = document.createElement('canvas'), f = document.createElement('figure');
+    c.width = c.height = 360;
+    c.getContext('2d').drawImage(board.canvas, 0, 0, 360, 360);
+    f.className = 'paper';
+    f.append(c, Object.assign(document.createElement('figcaption'), { textContent: `${r}. ${who(s)}` }));
+    steps.push(f);
+  }
+  return { last: board.canvas, steps };
+}
+/** Isi unduhan: setiap blok punya judul dan satu atau dua kertas. */
+function blocks(rounds) {
+  const title = (r) => (S.prompts?.length ? S.prompts[r - 1].text : S.prompt.text);
+  if (S.game === 'lanjut') return [{ title: `Karya ${who(0)} dan ${who(1)}`, sheets: [{ c: journey().last, name: '' }] }];
+  if (S.game === 'gambar') return rounds.map((r) => ({ title: title(r), sheets: [0, 1].map((s) => ({ c: sheet(r, s), name: who(s) })) }));
+  const all = rounds.map((r) => { const s = order(r)[0]; return { word: title(r), c: sheet(r, s), name: who(s) }; });
+  if (all.length === 1) return [{ title: all[0].word, sheets: all }];
+  const out = [];
+  for (let i = 0; i < all.length; i += 2) out.push({ title: i ? '' : scoreText(), sheets: all.slice(i, i + 2).map((x) => ({ c: x.c, name: `${x.word} (${x.name})` })) });
+  return out;
 }
 function wrap(ctx, text, width) {
   const out = [];
@@ -434,9 +571,12 @@ function wrap(ctx, text, width) {
   return [...out, row];
 }
 async function poster(rounds) {
-  const P = 900, M = 60, HEAD = 250, FOOT = 120, W = P * 2 + M * 3, blockH = HEAD + P + FOOT;
+  const list = blocks(rounds), cols = list[0].sheets.length;
+  const P = 900, M = 60, HEAD = 250, FOOT = 120, W = P * cols + M * (cols + 1);
+  let y = 0;
+  for (const b of list) { b.head = b.title ? HEAD : 30; b.top = y; y += b.head + P + FOOT; }
   const c = document.createElement('canvas');
-  c.width = W; c.height = blockH * rounds.length + 60;
+  c.width = W; c.height = y + 60;
   const x = c.getContext('2d');
   x.fillStyle = '#14444c'; x.fillRect(0, 0, c.width, c.height);
   x.strokeStyle = '#0f3239'; x.lineWidth = 6;
@@ -444,22 +584,23 @@ async function poster(rounds) {
   await document.fonts.load('900 40px Grandstander');
   const art = await Promise.all([0, 1].map(async (s) => { if (!faces[s]) return svgImage(PAIR[s](s ? 'senang' : 'kaget')); const i = new Image(); i.src = faces[s]; await i.decode(); return i; }));
   const stamp = (img, bx, by) => { const k = Math.min(180 / img.width, 216 / img.height), w = img.width * k, h = img.height * k; x.drawImage(img, bx + (180 - w) / 2, by + (216 - h) / 2, w, h); };
-  rounds.forEach((r, n) => {
-    const top = n * blockH;
-    stamp(art[0], 50, top + 26); stamp(art[1], W - 230, top + 26);
-    x.fillStyle = '#ffc93c'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = '900 68px Grandstander, sans-serif';
-    const rows = wrap(x, (S.prompts ?? { [r - 1]: S.prompt })[r - 1].text, W - 520);
-    rows.forEach((t, i) => x.fillText(t, W / 2, top + HEAD / 2 + 8 + (i - (rows.length - 1) / 2) * 76));
-    [0, 1].forEach((s) => {
-      const px = M + s * (P + M), py = top + HEAD;
+  for (const { title, head, top, sheets } of list) {
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (title) {
+      stamp(art[0], 50, top + 26); stamp(art[1], W - 230, top + 26);
+      x.fillStyle = '#ffc93c'; x.font = '900 68px Grandstander, sans-serif';
+      const rows = wrap(x, title, W - 520);
+      rows.forEach((t, i) => x.fillText(t, W / 2, top + head / 2 + 8 + (i - (rows.length - 1) / 2) * 76, W - 480));
+    }
+    sheets.forEach((s, i) => {
+      const px = M + i * (P + M), py = top + head;
       x.fillStyle = INK; x.fillRect(px - 4, py - 4, P + 22, P + 22);
-      x.drawImage(sheet(r, s), px, py, P, P);
+      x.drawImage(s.c, px, py, P, P);
       x.strokeStyle = INK; x.lineWidth = 10; x.strokeRect(px, py, P, P);
       x.fillStyle = '#fff'; x.font = '800 48px Grandstander, sans-serif';
-      x.fillText(who(s), px + P / 2, py + P + 66, P);
+      x.fillText(s.name, px + P / 2, py + P + 66, P);
     });
-  });
+  }
   x.fillStyle = '#a5d8cf'; x.font = '700 32px Grandstander, sans-serif';
   x.fillText('Gambreng, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, c.height - 38);
   return c;
@@ -470,12 +611,12 @@ async function download(rounds) {
   if (!blob) return flash('Gambarnya gagal dibuat. Coba unduh per ronde.');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `gambreng-${new Date().toLocaleDateString('sv')}-${rounds.length > 1 ? 'semua' : 'ronde-' + rounds[0]}.png`;
+  a.download = `gambreng-${new Date().toLocaleDateString('sv')}-${S.phase === 'final' && rounds.length === S.rounds ? 'semua' : 'ronde-' + rounds[0]}.png`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 $('#save').onclick = () => download([S.round]);
-$('#saveAll').onclick = () => download(S.prompts.map((_, i) => i + 1));
+$('#saveAll').onclick = () => download(Array.from({ length: S.rounds }, (_, i) => i + 1));
 
 // Halaman dimuat ulang di tengah permainan: langsung kembali ke room yang sama.
 faces[0] = store.get('face') || null;

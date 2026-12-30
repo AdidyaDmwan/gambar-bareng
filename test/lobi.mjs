@@ -14,10 +14,11 @@ await gabung(hp, 'Sinta', 'ZZZZ'); await hp.waitForFunction(() => /tidak ada/.te
 await hp.fill('#code', code); await gabung(hp, 'Sinta', code); await hint(hp, 'Raka mengajakmu'); await hint(lap, 'Menunggu Sinta');
 await hp.waitForTimeout(3000); await shot('2-lobi-ajakan'); await hp.screenshot({ path: OUT + '2-lobi-panjang-hp.png', fullPage: true }); await lap.screenshot({ path: OUT + '2-lobi-panjang-laptop.png', fullPage: true });
 await lap.reload(); await hint(lap, 'Menunggu Sinta'); await hint(hp, 'mengajakmu'); // pilihan tetap ada setelah dimuat ulang
-await main(lap); await hint(hp, 'Gambar Bareng'); await main(lap); // batal, lalu mengajak lagi
+await main(lap); await hint(hp, 'Mulai main'); await main(lap); // batal, lalu mengajak lagi
 await hint(hp, 'mengajakmu'); await main(hp); await on(hp, 'setup'); await on(lap, 'setup');
 await hp.click('.setup [data-lobby]'); await on(lap, 'lobby'); await hint(lap, 'Mulai main');
-await hp.click('.game'); await hint(lap, 'mengajakmu'); await lap.click('.game'); await on(hp, 'setup'); await on(lap, 'setup');
+await hp.click('.game[data-play=tebak]'); await main(lap); await hint(lap, 'Sinta mengajakmu main Tebak'); await hint(hp, 'Raka mengajakmu main Gambar'); await main(hp); // beda pilihan, lalu sepakat
+ await on(hp, 'setup'); await on(lap, 'setup');
 
 // Mode kejutan: goresan tidak bocor sebelum waktunya
 await lap.click('[data-v="true"]'); await lap.waitForTimeout(200);
