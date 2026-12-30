@@ -20,7 +20,15 @@ export class Board {
     this.ctx = canvas.getContext('2d', { willReadFrequently: true });
     this.reset();
   }
-  reset(ops = []) { this.ops = ops; this.live = null; this.marks = []; this.redraw(); }
+  /** `base` adalah jumlah langkah awal yang tidak boleh di-undo (giliran sebelumnya di Lanjut Gambar). */
+  reset(ops = [], base = 0) { this.ops = ops; this.base = base; this.live = null; this.marks = []; this.redraw(); }
+  /** Seperti reset, tetapi tidak menggambar ulang kalau isinya sudah sama. */
+  sync(ops, base = 0) {
+    if (this.live) this.end();
+    if (ops.length !== this.ops.length || ops.some((o, i) => o.i !== this.ops[i].i || o.p?.length !== this.ops[i].p?.length)) return this.reset([...ops], base);
+    this.base = base;
+  }
+  get own() { return this.ops.slice(this.base); }
   wipe() { this.ctx.fillStyle = PAPER; this.ctx.fillRect(0, 0, SIZE, SIZE); }
 
   redraw() {
@@ -37,7 +45,7 @@ export class Board {
   }
 
   add(op) { this.paint(op); this.ops.push(op); this.mark(this.ops.length); }
-  undo() { if (!this.ops.length) return; this.ops.pop(); this.redraw(); }
+  undo() { if (this.ops.length <= this.base) return; this.ops.pop(); this.redraw(); }
 
   begin(op) { this.live = { ...op, k: 's', p: [] }; }
   extend(p) { const from = this.live.p.length; this.live.p.push(...p); this.stroke(this.live, from); }

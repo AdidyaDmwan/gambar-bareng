@@ -4,7 +4,11 @@ Tempat main jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, k
 
 Satu orang membuka rumah dan membagikan kode 4 huruf. Di lobi, satu orang memilih permainan dan yang lain menekan "Ikut main". Setelah selesai main, keduanya bisa kembali ke lobi tanpa kode baru.
 
-Permainan yang sudah ada: Gambar Bareng. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
+Permainan yang sudah ada:
+
+- **Tebak Gambar**: satu pemain menggambar kata rahasia, yang lain mengetik tebakan, lalu gantian. Kata rahasia tidak pernah dikirim ke browser penebak sebelum gilirannya selesai.
+- **Lanjut Gambar**: satu kertas tanpa prompt. Pemain bergantian meneruskan gambar selama jumlah ronde yang dipilih.
+- **Gambar Bareng**: prompt yang sama, dua kertas, 3 ronde.
 
 ## Meng-online-kan (gratis)
 
@@ -30,12 +34,13 @@ npm run dev
 
 Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendirian, buka jendela kedua dalam mode samaran.
 
-`npm test` memainkan dua permainan sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
+`npm test` memainkan empat permainan sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
 
 ## Isi folder
 
-- `src/prompts.js`: daftar prompt, silakan tambah
-- `public/permainan.js`: daftar permainan di lobi
+- `src/words.js`: kata rahasia Tebak Gambar dan pemeriksa tebakan, silakan tambah
+- `src/prompts.js`: daftar prompt Gambar Bareng, silakan tambah
+- `public/permainan.js`: daftar permainan di lobi dan pilihan pengaturannya
 - `src/room.js`: aturan permainan, waktu, dan sinkronisasi
 - `src/worker.js`, `src/auth.js`: kunci kata sandi dan alamat halaman
 - `public/art.js`: karakter dan stiker

@@ -78,6 +78,29 @@ export function sampul() {
   <g transform="rotate(38 210 222)"><path d="M196 150h28v84l-14 30-14-30Z" fill="#ffc93c" ${line}/><path d="M196 234h28M205 254l5 10 5-10" ${line} fill="${INK}"/><path d="M196 150h28v-20h-28Z" fill="#ff9ec4" ${line}/></g></svg>`;
 }
 
+/** Sampul Tebak Gambar: gambar kucing yang belum selesai, dan dua tebakan yang meragukan. */
+export function sampulTebak() {
+  const crayon = (d, c, w = 8) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg class="art sampul" viewBox="0 0 420 290" aria-hidden="true">
+  <g transform="translate(96 40) rotate(-3)"><path d="M7 9h216v216H7Z" fill="${INK}"/><path d="M0 0h216v216H0Z" fill="#fff" ${line}/>
+  ${crayon('M54 92l4-44 32 22q18-6 36 0l32-22 4 44c14 60-22 84-54 84s-68-24-54-84Z', '#ff8a2a', 9)}${eye(86, 104, 14, 3, 2, 5)}${eye(130, 104, 17, -4, 2, 5)}${crayon('M102 128l7 7 8-7M109 136v8q-10 10-18 2M109 144q10 10 18 2', INK, 6)}${crayon('M50 122l-30-6M50 134l-30 6M168 122l30-6', INK, 5)}</g>
+  <path d="M12 24h112q14 0 14 14v36q0 14-14 14H70l-22 24 2-24H26q-14 0-14-14Z" fill="#a8d94a" ${line}/><path d="M34 56h10M60 56h10M86 56h10M112 56h6" ${line}/>
+  <path d="M302 122h92q14 0 14 14v66q0 14-14 14h-20l4 26-30-26h-46q-14 0-14-14v-66q0-14 14-14Z" fill="#ffc93c" ${line}/><path d="M330 158c0-24 38-24 38 0 0 16-19 14-19 28" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="round"/><circle cx="349" cy="202" r="7" fill="${INK}"/></svg>`;
+}
+
+/** Sampul Lanjut Gambar: satu kertas. Yang satu memulai siput, yang lain memberinya roket. */
+export function sampulLanjut() {
+  const crayon = (d, c, w = 8) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const pencil = (x, y, deg, c) => `<g transform="translate(${x} ${y}) rotate(${deg})"><path d="M-12-96h24v72L0 0l-12-24Z" fill="${c}" ${line}/><path d="M-12-24h24M-3-7L0 0l3-7" fill="none" ${line}/><path d="M-12-96h24v-18h-24Z" fill="#ff9ec4" ${line}/></g>`;
+  return `<svg class="art sampul" viewBox="0 0 420 290" aria-hidden="true">
+  <path d="M44 41h344v226H44Z" fill="${INK}"/><path d="M36 32h344v226H36Z" fill="#fff" ${line}/><path d="M208 46v198" fill="none" stroke="#a9a1c4" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round"/>
+  ${crayon('M60 226h296', '#5cb338', 9)}${crayon('M84 212c-14-6-16-30-6-52M84 212h124', '#1e7f86', 10)}${eye(68, 146, 13, -3, 1, 5)}${eye(94, 142, 15, -4, 1, 5)}${crayon('M76 180q8 8 16 2', INK, 6)}
+  ${crayon('M208 210c-62 4-90-22-84-58 8-46 72-52 84-18 10 32-40 46-50 18-4-14 14-22 22-12', '#1e7f86', 9)}
+  ${crayon('M208 134h66q44 8 58 38-14 30-58 38h-66M274 134l-22-30h-28l14 30M274 210l-22 14', '#e8432e', 9)}<circle cx="282" cy="171" r="14" fill="#7fd0d8" ${line}/>${crayon('M346 92l10-14M364 108l16-6M330 78l2-14', '#ffc93c', 8)}
+  ${pencil(140, 120, -28, '#7fd0d8')}${pencil(262, 128, 26, '#ffc93c')}</svg>`;
+}
+export const SAMPUL = { gambar: sampul, tebak: sampulTebak, lanjut: sampulLanjut };
+
 export const PAIR = [kakek, nenek];
 
 export const STICKERS = [

@@ -30,7 +30,18 @@ export const line = async (p, pts) => {
   await p.mouse.up();
 };
 export const ring = (cx, cy, r) => Array.from({ length: 19 }, (_, i) => [cx + r * Math.cos(i / 18 * 6.4), cy + r * Math.sin(i / 18 * 6.4)]);
-export const main = (p) => p.click('.feature [data-play]');
+export const main = (p) => p.click('.game[data-play=gambar]');
 export const hint = (p, re) => p.waitForFunction((re) => new RegExp(re).test(document.querySelector('#feature').textContent), re);
 export const masuk = async (p) => { await p.goto(URL_); await p.fill('#sandi', sandi); await p.click('.btn'); await on(p, 'lobby'); };
 export const gabung = async (p, name, code) => { if (!(await p.locator('#joinBox').isVisible())) { await p.click('#openJoin'); await p.fill('#code', code); } await p.fill('#joinName', name); await p.click('#joinBox .btn'); };
+
+// Permainan dengan satu kertas: Tebak Gambar dan Lanjut Gambar
+export const both = (f) => Promise.all([hp, lap].map(f));
+export const buka = async (id) => { await lap.click(`.game[data-play=${id}]`); await hp.waitForSelector('.feature.called'); await hp.click('#featurePlay'); await both((p) => on(p, 'setup')); };
+export const role = async () => ((await hp.locator('.draw.artist').count()) ? [hp, lap] : [lap, hp]);
+export const mulai = async () => { await both((p) => p.waitForFunction(() => document.body.dataset.screen === 'draw' && document.querySelector('#handoff').hidden, null, { timeout: 15000 })); };
+export const berdua = async () => {
+  for (const p of [hp, lap]) await masuk(p);
+  await lap.click('#create'); await lap.fill('#name', 'Raka'); await lap.click('#profileBox .btn.red'); await lap.waitForSelector('#inRoom:not([hidden])');
+  await gabung(hp, 'Sinta', await lap.textContent('#roomCode')); await hp.waitForSelector('#inRoom:not([hidden])');
+};

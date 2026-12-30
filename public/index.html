@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0f3239">
 <title>Gambreng</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
 </head>
@@ -18,8 +18,8 @@
     <div class="scene"><h2 id="hello"></h2><div class="cast"><div data-char="0:senang" class="bob"></div><div data-char="1:senang" class="bob late"></div></div></div>
     <div class="columns">
       <article class="card feature" id="feature">
-        <div><p class="tag" id="featureTag"></p><h2>Satu prompt, dua gambar</h2><p id="featureHint" role="status"></p><button class="btn red" data-play="gambar"></button></div>
-        <div data-art="sampul"></div>
+        <div><p class="tag" id="featureTag"></p><h2 id="featureTitle"></h2><p id="featureHint" role="status"></p><button class="btn red" id="featurePlay"></button></div>
+        <div id="featureArt"></div>
       </article>
       <article class="card house">
         <h2>Rumah kalian</h2>
@@ -32,12 +32,11 @@
   </section>
 
   <section class="setup" data-on="setup">
-    <h2 class="logo small">Gambar Bareng</h2>
+    <h2 class="logo small" id="gameName"></h2>
     <div class="seats"><div class="seat" data-seat="0"></div><div class="lizard" data-art="kadal:takut"></div><div class="seat" data-seat="1"></div></div>
     <div class="card settings">
-      <fieldset><legend>Waktu per ronde</legend><div class="pick" data-set="dur"><button data-v="60">1 menit</button><button data-v="120">2 menit</button><button data-v="180">3 menit</button></div></fieldset>
-      <fieldset><legend>Isi prompt</legend><div class="pick" data-set="cat"><button data-v="campur">Campur</button><button data-v="konyol">Konyol</button><button data-v="dia">Saling gambar</button></div></fieldset>
-      <fieldset><legend>Gambar lawan main</legend><div class="pick" data-set="surprise"><button data-v="false">Terlihat live</button><button data-v="true">Kejutan</button></div></fieldset>
+      <p id="rules"></p>
+      <div id="options"></div>
       <details id="secretBox"><summary>Titip prompt rahasia</summary>
         <p>Maksimal 3. Isinya baru ketahuan saat ronde dimulai.</p>
         <input class="secret" maxlength="80" aria-label="Prompt rahasia 1"><input class="secret" maxlength="80" aria-label="Prompt rahasia 2"><input class="secret" maxlength="80" aria-label="Prompt rahasia 3">
@@ -49,7 +48,7 @@
   </section>
 
   <section class="countdown" data-on="countdown">
-    <p class="roundno" data-round></p><h2 class="bigprompt" data-prompt></h2><p class="by" data-by></p><div class="duo"><div data-char="0:kaget"></div><div data-char="1:kaget"></div></div><div class="count" id="count" aria-live="assertive"></div>
+    <p class="roundno" data-round></p><h2 class="bigprompt" data-prompt></h2><p class="by" data-by></p><button class="btn yellow small" id="swap" hidden>Ganti kata</button><div class="duo"><div data-char="0:kaget"></div><div data-char="1:kaget"></div></div><div class="count" id="count" aria-live="assertive"></div>
   </section>
 
   <section class="draw" data-on="draw">
@@ -57,8 +56,13 @@
       <div class="prompt"><span data-round></span><b data-prompt></b></div>
       <div class="timer" role="timer"><div data-art="cicak"></div><div class="tail"><i id="tail"></i></div><b id="clock"></b></div>
     </header>
-    <figure class="paper mine"><canvas id="mine" aria-label="Kanvasmu"></canvas><figcaption data-name="me"></figcaption></figure>
+    <figure class="paper mine"><canvas id="mine" aria-label="Kertas gambar"></canvas><div class="handoff" id="handoff" hidden><p id="handText"></p><b id="handCount"></b></div><figcaption data-name="me"></figcaption></figure>
     <figure class="paper theirs" id="theirs"><canvas id="peer" aria-label="Kanvas lawan main"></canvas><div class="cover" id="cover"></div><figcaption data-name="peer"></figcaption></figure>
+    <div class="feed" id="feed" aria-live="polite" aria-label="Tebakan"></div>
+    <form class="guess" id="guessForm" autocomplete="off">
+      <input id="guess" maxlength="40" aria-label="Tebakanmu" placeholder="Tebakanmu" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn red small">Tebak</button><button type="button" class="btn small" id="giveUp">Menyerah</button>
+    </form>
+    <p class="watching" id="watching"></p>
     <div class="tools" role="toolbar" aria-label="Alat gambar">
       <div class="swatches" id="swatches"></div>
       <div class="sizes" id="sizes"></div>
@@ -74,7 +78,7 @@
   </section>
 
   <section class="reveal" data-on="reveal">
-    <h2><span data-round></span><b data-prompt></b></h2>
+    <h2><span data-round></span><b data-prompt></b></h2><p class="verdict" id="verdict"></p>
     <div class="peek left" data-char="0:kaget"></div><div class="peek right" data-char="1:kaget"></div>
     <div class="pair" id="revealPair"></div>
     <div class="card reactions"><div class="lizard" data-art="kadal:kaget"></div><p id="stickHint"></p><div id="stickers"></div></div>
@@ -82,7 +86,7 @@
   </section>
 
   <section class="final" data-on="final">
-    <div class="lizard" data-art="kadal:takut"></div><h2 class="logo small">Tiga ronde, dua korban</h2>
+    <div class="lizard" data-art="kadal:takut"></div><h2 class="logo small" id="finalTitle"></h2><p class="verdict" id="finalScore"></p>
     <div id="album"></div>
     <div class="row center"><button class="btn yellow" id="saveAll">Unduh semua ronde</button><button class="btn red" id="again">Main lagi</button></div>
     <button class="link" data-lobby>Kembali ke lobi</button>
