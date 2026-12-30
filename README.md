@@ -23,6 +23,8 @@ npx wrangler secret put SITE_PASSWORD
 
 Perintah terakhir meminta kata sandi website. Buat yang panjang, dan jangan pakai kata sandi akun lain. Sebelum diisi, website menolak semua orang. Alamatnya muncul setelah `deploy`, berakhiran `.workers.dev`.
 
+Setiap `deploy` punya nomor versi sendiri. Halaman yang masih terbuka memuat ulang dirinya setelah tersambung ke versi baru, jadi tidak perlu Ctrl+F5.
+
 Mengganti kata sandi dengan perintah yang sama akan mengeluarkan semua perangkat yang sudah masuk.
 
 ## Mencoba di laptop sendiri
