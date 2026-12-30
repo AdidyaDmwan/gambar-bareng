@@ -2,6 +2,7 @@ import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
 import { INK, PAIR, SAMPUL, STICKERS, cicak, drawSticker, kadal, kakek, nenek, svgImage } from './art.js';
 import { PERMAINAN, permainan } from './permainan.js';
 import { Net } from './net.js';
+import { VERSI } from './versi.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -11,6 +12,21 @@ const store = {
 };
 const pid = store.get('pid') || crypto.randomUUID();
 store.set('pid', pid);
+
+// HTML, CSS, JS, dan server harus dari deploy yang sama. Kalau campur, halaman dimuat ulang sendiri.
+const versi = document.documentElement.dataset.versi;
+function matchVersion(...others) {
+  if (others.every((v) => v === versi)) return true;
+  try {
+    const [n, t] = (sessionStorage.getItem('gambreng.muat') || '0 0').split(' ').map(Number), tries = Date.now() - t > 60000 ? 0 : n;
+    if (tries >= 4) return false; // jangan memuat ulang tanpa henti
+    sessionStorage.setItem('gambreng.muat', `${tries + 1} ${Date.now()}`);
+    clearTimeout(matchVersion.t);
+    matchVersion.t = setTimeout(() => location.reload(), tries * 1500);
+  } catch { /* tanpa sessionStorage, percobaan tidak bisa dihitung */ }
+  return false;
+}
+matchVersion(VERSI, getComputedStyle(document.documentElement).getPropertyValue('--versi').trim());
 
 let net = null, S = null, skew = 0;
 const draws = {}; // draws[ronde][kursi] = daftar langkah
@@ -203,6 +219,7 @@ function before() {
 const key = () => `${S.gid}:${S.round}`;
 
 function onState(m) {
+  matchVersion(m.v);
   const old = S;
   let invite = false;
   skew = m.now - Date.now();

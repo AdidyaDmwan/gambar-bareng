@@ -14,8 +14,9 @@ export default {
 
 async function route(request, env) {
   const url = new URL(request.url);
-  const path = url.pathname;
-  if (OPEN_FILES.has(path)) return env.ASSETS.fetch(request);
+  // /v/<versi>/app.js berisi file yang sama dengan /app.js, tetapi alamatnya baru di setiap deploy.
+  const path = url.pathname.replace(/^\/v\/[\w-]+(?=\/)/, '');
+  if (OPEN_FILES.has(path)) return asset(env, url, path, request);
 
   const secret = env.SITE_PASSWORD;
   if (!secret) return new Response('SITE_PASSWORD belum diatur. Lihat README.', { status: 503 });
@@ -36,12 +37,27 @@ async function route(request, env) {
     return env.ROOM.get(env.ROOM.idFromName(ws[1])).fetch(request);
   }
   if (path === '/login.html') return Response.redirect(url.origin + '/', 302);
-  return env.ASSETS.fetch(request);
+  if (path === '/') return page(env, url, '/', 200);
+  return asset(env, url, path, request);
+}
+
+const versionOf = (env) => env.VERSION?.id || 'lokal';
+
+/** File biasa. Versi server ikut ditulis di CSS dan versi.js, supaya halaman tahu kalau file-nya campur. */
+async function asset(env, url, path, request) {
+  const v = versionOf(env), fresh = { 'Cache-Control': 'no-store' };
+  if (path === '/versi.js') return new Response(`export const VERSI = '${v}';\n`, { headers: { ...fresh, 'Content-Type': 'text/javascript; charset=utf-8' } });
+  if (path === '/style.css') {
+    const css = await (await env.ASSETS.fetch(new Request(new URL(path, url)))).text();
+    return new Response(`${css}\n:root { --versi: ${v}; }\n`, { headers: { ...fresh, 'Content-Type': 'text/css; charset=utf-8' } });
+  }
+  return env.ASSETS.fetch(new Request(new URL(path, url), request));
 }
 
 async function page(env, url, file, status) {
   const res = await env.ASSETS.fetch(new Request(new URL(file.replace('.html', ''), url)));
-  return new Response(res.body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  const v = versionOf(env), html = (await res.text()).replace(/(href|src)="\/(style\.css|app\.js|login\.js)"/g, `$1="/v/${v}/$2"`).replace('<html ', `<html data-versi="${v}" `);
+  return new Response(html, { status, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
 async function login(request, env, secret) {
@@ -75,7 +91,7 @@ function harden(res) {
   out.headers.set('X-Content-Type-Options', 'nosniff');
   out.headers.set('Content-Security-Policy',
     "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-  if (!out.headers.has('Cache-Control') || (out.headers.get('Content-Type') || '').includes('html')) out.headers.set('Cache-Control', 'no-cache');
+  if (!out.headers.has('Cache-Control')) out.headers.set('Cache-Control', 'no-cache');
   return out;
 }
 

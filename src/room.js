@@ -96,7 +96,7 @@ export class Room extends DurableObject {
   view(slot) {
     const g = this.g;
     return {
-      t: 'state', now: Date.now(), you: slot, code: g.code, phase: g.phase, at: g.at, game: g.game, artist: this.artist, settings: g.settings[g.game], rounds: g.total, gid: g.gid, round: g.round,
+      t: 'state', v: this.env.VERSION?.id || 'lokal', now: Date.now(), you: slot, code: g.code, phase: g.phase, at: g.at, game: g.game, artist: this.artist, settings: g.settings[g.game], rounds: g.total, gid: g.gid, round: g.round,
       prompt: this.promptFor(slot), prompts: g.phase === 'final' ? g.prompts.map(({ text, by }) => ({ text, by })) : null,
       guesses: g.guesses ?? [], swapped: !!g.swapped, score: g.score, results: g.results,
       endsAt: g.endsAt, done: g.done, ready: g.ready, stickers: g.stickers,
