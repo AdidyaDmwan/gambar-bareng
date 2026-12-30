@@ -50,6 +50,7 @@ input { width: 100%; background: #fff; border: 4px solid var(--ink); border-radi
 .lobby h2 { font-size: 1.45rem; font-weight: 900; line-height: 1.1; } .lobby .card { box-shadow: 0 5px 0 var(--ink); }
 .bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; } .bar .logo { margin-right: auto; font-size: clamp(1.35rem, 6.4vw, 2.3rem); -webkit-text-stroke-width: 6px; translate: 0 3px; }
 .btn.dark { background: var(--ink); color: #fff; display: flex; align-items: center; gap: 7px; font-size: .92rem; padding-inline: 12px; line-height: 1.05; text-align: left; box-shadow: none; } .btn.dark svg { width: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; translate: 0 -1px; }
+.bar .btn { white-space: nowrap; } .narrow { display: none; } @media (max-width: 480px) { .wide { display: none; } .narrow { display: inline; } }
 .avatar { width: 48px; height: 48px; flex: none; padding: 3px 3px 0; border: 4px solid var(--ink); border-radius: 50%; background: #7fd0d8; overflow: hidden; } .avatar .own { border: 0; border-radius: 0; background: none; }
 .scene { position: relative; height: clamp(230px, 27vw, 310px); border: 4px solid var(--ink); border-radius: 26px 20px 28px 18px; overflow: hidden; background: url(/banner.svg) 62% 100% / cover no-repeat; }
 .scene h2 { position: absolute; left: 20px; top: 20px; max-width: min(78%, 480px); color: #fff; font-size: clamp(1.6rem, 4.4vw, 2.9rem); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; text-wrap: balance; overflow-wrap: anywhere; }
