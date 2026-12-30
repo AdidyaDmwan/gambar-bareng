@@ -1,9 +1,10 @@
 // Alat bersama untuk tes: dua pemain, HP Android dan laptop.
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync } from 'node:fs';
 export const URL_ = process.env.URL || 'http://localhost:8787';
-export const OUT = new URL('./out/', import.meta.url).pathname;
+export const OUT = fileURLToPath(new URL('./out/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
 export const sandi = process.env.SANDI || 'coba-lokal';
 export const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -29,6 +30,7 @@ export const line = async (p, pts) => {
   await p.mouse.up();
 };
 export const ring = (cx, cy, r) => Array.from({ length: 19 }, (_, i) => [cx + r * Math.cos(i / 18 * 6.4), cy + r * Math.sin(i / 18 * 6.4)]);
-export const door = (p, id) => p.click(`[data-door=${id}]`);
-export const hint = (p, re) => p.waitForFunction((re) => new RegExp(re).test(document.querySelector('#hallHint').textContent), re);
-export const masuk = async (p, sebelum) => { await p.goto(URL_); await sebelum?.(p); await p.fill('#sandi', sandi); await p.click('.btn'); await on(p, 'home'); };
+export const main = (p) => p.click('.feature [data-play]');
+export const hint = (p, re) => p.waitForFunction((re) => new RegExp(re).test(document.querySelector('#feature').textContent), re);
+export const masuk = async (p) => { await p.goto(URL_); await p.fill('#sandi', sandi); await p.click('.btn'); await on(p, 'lobby'); };
+export const gabung = async (p, name, code) => { if (!(await p.locator('#joinBox').isVisible())) { await p.click('#openJoin'); await p.fill('#code', code); } await p.fill('#joinName', name); await p.click('#joinBox .btn'); };

@@ -1,7 +1,7 @@
 // Satu permainan penuh: kunci pintu, room, tiga ronde, sambung ulang, waktu habis, unduhan.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { OUT, URL_, browser, door, errors, hp, jaringan, lap, line, on, open, ring, same, sandi, shot } from './alat.mjs';
+import { OUT, URL_, browser, errors, gabung, hp, jaringan, lap, line, main, masuk, on, open, ring, same, sandi, shot } from './alat.mjs';
 
 // Pintu terkunci
 const raw = await fetch(URL_);
@@ -15,30 +15,30 @@ for (const p of [hp, lap]) {
   await p.waitForSelector('#error:not(:empty)');
   if (p === hp) await shot('0-pintu');
   await p.fill('#sandi', sandi); await p.click('.btn');
-  await on(p, 'home');
+  await on(p, 'lobby');
 }
-await lap.fill('#name', 'Raka'); await lap.click('#create'); await on(lap, 'lobby');
+await lap.click('#create'); await lap.fill('#name', 'Raka'); await lap.click('#profileBox .btn.red'); await lap.waitForSelector('#inRoom:not([hidden])');
 const code = await lap.textContent('#roomCode');
-await hp.goto(`${URL_}/?room=${code}`); await hp.fill('#name', 'Sinta');
+await hp.goto(`${URL_}/?room=${code}`); 
 await shot('1-depan');
-await hp.click('#joinForm .btn'); await on(hp, 'lobby');
+await gabung(hp, 'Sinta', code); await hp.waitForSelector('#inRoom:not([hidden])');
 await hp.waitForTimeout(300); await shot('2-lobi');
 
 // Gambar sendiri sebagai karakter, terlihat oleh keduanya
+await hp.click('#openProfile');
 await hp.setInputFiles('#faceFile', { name: 'bukan.png', mimeType: 'image/png', buffer: Buffer.from('rusak') });
 await hp.waitForSelector('#faceError:not(:empty)');
 await hp.setInputFiles('#faceFile', OUT + '1-depan-laptop.png');
 for (const p of [hp, lap]) await p.waitForSelector('.lobby [data-seat="1"] img.own');
 assert.equal(await lap.locator('.lobby [data-seat="0"] img.own').count(), 0);
 await hp.reload(); await on(hp, 'lobby'); await hp.waitForSelector('.lobby [data-seat="1"] img.own'); await shot('2b-gambar-sendiri');
-await hp.evaluate(() => scrollTo(0, 0)); await hp.click('#faceReset'); await lap.waitForSelector('.lobby [data-seat="1"] svg');
+await hp.click('#openProfile'); await hp.click('#faceReset'); await hp.fill('#name', 'Sinta B'); await hp.click('#profileBox .btn.red'); await lap.waitForFunction(() => /Sinta B/.test(document.querySelector('.lobby [data-seat="1"]').textContent)); await lap.waitForSelector('.lobby [data-seat="1"] svg');
 
 // Orang ketiga ditolak
-const third = await open(); await third.goto(URL_); await third.fill('#sandi', sandi); await third.click('.btn'); await on(third, 'home');
-await third.fill('#name', 'Tamu'); await third.fill('#code', code); await third.click('#joinForm .btn');
-await third.waitForFunction(() => /dua orang/.test(document.querySelector('#homeError').textContent)); await third.context().close();
+const third = await open(); await masuk(third); await gabung(third, 'Tamu', code);
+await third.waitForFunction(() => /dua orang/.test(document.querySelector('#joinError').textContent)); await third.context().close();
 
-await door(lap, 'gambar'); await door(hp, 'gambar'); await on(hp, 'setup'); await on(lap, 'setup');
+await main(lap); await hp.waitForSelector('.feature.called'); await main(hp); await on(hp, 'setup'); await on(lap, 'setup');
 await hp.click('[data-v="60"]'); await hp.click('summary'); await hp.fill('.secret', 'Raka dikejar panci'); await hp.click('#saveSecrets');
 await lap.waitForFunction(() => /menitip 1/.test(document.querySelector('.setup [data-seat="1"]').textContent));
 await hp.waitForTimeout(300); await shot('2c-persiapan');

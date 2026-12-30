@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { DIA, KONYOL } from './prompts.js';
-import { PINTU } from '../public/pintu.js';
+import { PERMAINAN } from '../public/permainan.js';
 
 const ROUNDS = 3;
 const COUNTDOWN = 5000;
@@ -100,7 +100,7 @@ export class Room extends DurableObject {
 
     if (g.phase === 'lobby') {
       if (m.t !== 'pick') return;
-      g.at[slot] = PINTU.some((p) => p.id === m.id) ? m.id : null;
+      g.at[slot] = PERMAINAN.some((p) => p.id === m.id) ? m.id : null;
       this.tryEnter();
     } else if (m.t === 'lobby' && (g.phase === 'setup' || g.phase === 'final')) {
       this.reset('lobby');
@@ -133,11 +133,11 @@ export class Room extends DurableObject {
 
   reset(phase) { Object.assign(this.g, { phase, round: 0, stickers: {}, ready: [false, false], done: [false, false] }); }
 
-  /** Pintu terbuka kalau keduanya hadir dan berdiri di pintu yang sama. */
+  /** Permainan dibuka kalau keduanya hadir dan memilih permainan yang sama. */
   tryEnter() {
     const g = this.g, id = g.at[0];
-    if (g.phase !== 'lobby' || id !== g.at[1] || !this.online(0) || !this.online(1)) return;
-    if (PINTU.find((p) => p.id === id)?.open) this.reset('setup');
+    if (g.phase !== 'lobby' || !id || id !== g.at[1] || !this.online(0) || !this.online(1)) return;
+    this.reset('setup');
   }
 
   /** Gambar karakter milik pemain. Ikut terhapus bersama room. */
