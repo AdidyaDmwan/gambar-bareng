@@ -1,8 +1,10 @@
 # Gambreng
 
-Gambar bareng jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, karakter, dan gambarnya orisinal.
+Tempat main jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, karakter, dan gambarnya orisinal.
 
-Satu orang membuka rumah dan membagikan kode 4 huruf. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
+Satu orang membuka rumah dan membagikan kode 4 huruf. Di lobi, keduanya memilih mau ngapain dengan mengetuk pintu yang sama. Setelah selesai main, keduanya bisa kembali ke lobi tanpa kode baru.
+
+Saat ini satu pintu sudah bisa dimasuki, yaitu Gambar Bareng. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
 
 ## Meng-online-kan (gratis)
 
@@ -28,11 +30,12 @@ npm run dev
 
 Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendirian, buka jendela kedua dalam mode samaran.
 
-`npm test` memainkan satu permainan penuh dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
+`npm test` memainkan dua permainan sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
 
 ## Isi folder
 
 - `src/prompts.js`: daftar prompt, silakan tambah
+- `public/pintu.js`: daftar pintu di lobi
 - `src/room.js`: aturan permainan, waktu, dan sinkronisasi
 - `src/worker.js`, `src/auth.js`: kunci kata sandi dan alamat halaman
 - `public/art.js`: karakter dan stiker

@@ -24,14 +24,29 @@
   </section>
 
   <section class="lobby" data-on="lobby">
-    <div class="card codecard">
-      <span>Kode rumah</span><strong id="roomCode"></strong>
-      <button class="btn yellow small" id="share">Bagikan tautan</button>
+    <aside>
+      <div class="card codecard">
+        <span>Kode rumah</span><strong id="roomCode"></strong>
+        <button class="btn yellow small" id="share">Bagikan tautan</button>
+      </div>
+      <div class="seats"><div class="seat" data-seat="0"></div><div class="lizard" data-art="kadal:takut"></div><div class="seat" data-seat="1"></div></div>
+    </aside>
+    <div class="hall">
+      <h2 class="logo small">Mau ngapain?</h2>
+      <p class="hint" id="hallHint" role="status"></p>
+      <div class="doors" id="doors"></div>
     </div>
-    <div class="seats"><div class="seat" id="seat0"></div><div class="lizard" data-art="kadal:takut"></div><div class="seat" id="seat1"></div></div>
-    <div class="card face"><p>Mau tampil beda? Pakai gambar dari perangkatmu sebagai karaktermu.</p>
-      <div class="row"><label class="btn yellow small" for="faceFile">Pilih gambar</label><input type="file" id="faceFile" accept="image/*"><button class="btn small" id="faceReset" hidden>Pakai karakter bawaan</button></div>
-      <p class="error" role="alert" id="faceError"></p></div>
+    <div class="extras">
+      <div class="card face"><p>Mau tampil beda? Pakai gambar dari perangkatmu sebagai karaktermu.</p>
+        <div class="row"><label class="btn yellow small" for="faceFile">Pilih gambar</label><input type="file" id="faceFile" accept="image/*"><button class="btn small" id="faceReset" hidden>Pakai karakter bawaan</button></div>
+        <p class="error" role="alert" id="faceError"></p></div>
+      <button class="link" data-leave>Keluar dari rumah</button>
+    </div>
+  </section>
+
+  <section class="setup" data-on="setup">
+    <h2 class="logo small">Gambar Bareng</h2>
+    <div class="seats"><div class="seat" data-seat="0"></div><div class="lizard" data-art="kadal:takut"></div><div class="seat" data-seat="1"></div></div>
     <div class="card settings">
       <fieldset><legend>Waktu per ronde</legend><div class="pick" data-set="dur"><button data-v="60">1 menit</button><button data-v="120">2 menit</button><button data-v="180">3 menit</button></div></fieldset>
       <fieldset><legend>Isi prompt</legend><div class="pick" data-set="cat"><button data-v="campur">Campur</button><button data-v="konyol">Konyol</button><button data-v="dia">Saling gambar</button></div></fieldset>
@@ -43,7 +58,7 @@
       </details>
       <button class="btn red" id="start"></button>
     </div>
-    <button class="link" data-leave>Keluar dari rumah</button>
+    <button class="link" data-lobby>Kembali ke lobi</button>
   </section>
 
   <section class="countdown" data-on="countdown">
@@ -83,7 +98,7 @@
     <div class="lizard" data-art="kadal:takut"></div><h2 class="logo small">Tiga ronde, dua korban</h2>
     <div id="album"></div>
     <div class="row center"><button class="btn yellow" id="saveAll">Unduh semua ronde</button><button class="btn red" id="again">Main lagi</button></div>
-    <button class="link" data-leave>Keluar dari rumah</button>
+    <button class="link" data-lobby>Kembali ke lobi</button>
   </section>
 </main>
 <script type="module" src="/app.js"></script>

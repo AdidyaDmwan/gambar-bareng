@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { DIA, KONYOL } from './prompts.js';
+import { PINTU } from '../public/pintu.js';
 
 const ROUNDS = 3;
 const COUNTDOWN = 5000;
@@ -36,6 +37,7 @@ export class Room extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       this.g = (await ctx.storage.get('g')) || null;
+      if (this.g) this.g.at ||= [null, null];
       if (this.g?.round) for (const s of [0, 1]) this.drawings[s] = await this.stored(this.g.round, s);
     });
   }
@@ -44,7 +46,7 @@ export class Room extends DurableObject {
   async claim(code) {
     if (this.g) return false;
     this.g = {
-      code, phase: 'lobby', players: [null, null], settings: { dur: 120, surprise: false, cat: 'campur' },
+      code, phase: 'lobby', at: [null, null], players: [null, null], settings: { dur: 120, surprise: false, cat: 'campur' },
       secrets: [[], []], used: [], gid: 0, round: 0, prompts: [], endsAt: 0, done: [false, false], ready: [false, false], stickers: {},
     };
     await this.save();
@@ -70,7 +72,7 @@ export class Room extends DurableObject {
   view(slot) {
     const g = this.g;
     return {
-      t: 'state', now: Date.now(), you: slot, code: g.code, phase: g.phase, settings: g.settings, rounds: ROUNDS, gid: g.gid, round: g.round,
+      t: 'state', now: Date.now(), you: slot, code: g.code, phase: g.phase, at: g.at, settings: g.settings, rounds: ROUNDS, gid: g.gid, round: g.round,
       prompt: g.round ? g.prompts[g.round - 1] : null, prompts: g.phase === 'final' ? g.prompts : null,
       endsAt: g.endsAt, done: g.done, ready: g.ready, stickers: g.stickers,
       players: g.players.map((p, s) => p && { name: p.name, online: this.online(s), secrets: g.secrets[s].length }),
@@ -97,6 +99,13 @@ export class Room extends DurableObject {
     if (g.phase === 'draw' && this.drawMessage(m, slot, other)) return;
 
     if (g.phase === 'lobby') {
+      if (m.t !== 'pick') return;
+      g.at[slot] = PINTU.some((p) => p.id === m.id) ? m.id : null;
+      this.tryEnter();
+    } else if (m.t === 'lobby' && (g.phase === 'setup' || g.phase === 'final')) {
+      this.reset('lobby');
+      g.at = [null, null];
+    } else if (g.phase === 'setup') {
       if (m.t === 'settings') {
         if ([60, 120, 180].includes(m.dur)) g.settings.dur = m.dur;
         if (typeof m.surprise === 'boolean') g.settings.surprise = m.surprise;
@@ -116,10 +125,19 @@ export class Room extends DurableObject {
       g.ready[slot] = true;
       if ([0, 1].every((s) => g.ready[s] || !this.online(s))) return this.next();
     } else if (g.phase === 'final' && m.t === 'again') {
-      Object.assign(g, { phase: 'lobby', round: 0, stickers: {}, ready: [false, false], done: [false, false] });
+      this.reset('setup');
     } else return;
     await this.save();
     this.broadcast();
+  }
+
+  reset(phase) { Object.assign(this.g, { phase, round: 0, stickers: {}, ready: [false, false], done: [false, false] }); }
+
+  /** Pintu terbuka kalau keduanya hadir dan berdiri di pintu yang sama. */
+  tryEnter() {
+    const g = this.g, id = g.at[0];
+    if (g.phase !== 'lobby' || id !== g.at[1] || !this.online(0) || !this.online(1)) return;
+    if (PINTU.find((p) => p.id === id)?.open) this.reset('setup');
   }
 
   /** Gambar karakter milik pemain. Ikut terhapus bersama room. */
@@ -190,9 +208,10 @@ export class Room extends DurableObject {
     const old = this.socketOf(slot);
     if (old && old !== ws) { old.serializeAttachment(null); old.send('{"t":"replaced"}'); old.close(4001, 'dibuka di tempat lain'); }
     ws.serializeAttachment({ slot });
-    if (g.players[slot]?.pid !== pid) await this.ctx.storage.delete('face:' + slot);
+    if (g.players[slot]?.pid !== pid) { await this.ctx.storage.delete('face:' + slot); g.at[slot] = null; }
     g.players[slot] = { pid, name };
     this.live[slot] = null;
+    this.tryEnter();
     await this.save();
     this.broadcast();
     const faces = await this.faces();
@@ -203,7 +222,7 @@ export class Room extends DurableObject {
       this.sendDrawing(slot, slot);
       if (!this.hidden()) this.sendDrawing(slot, 1 - slot);
     }
-    if (g.phase === 'lobby') await this.ctx.storage.setAlarm(Date.now() + IDLE);
+    if (g.phase === 'lobby' || g.phase === 'setup') await this.ctx.storage.setAlarm(Date.now() + IDLE);
   }
 
   async webSocketClose(ws) {

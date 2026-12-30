@@ -1,5 +1,6 @@
 import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
-import { INK, PAIR, STICKERS, cicak, drawSticker, kadal, kakek, nenek, svgImage } from './art.js';
+import { INK, PAIR, STICKERS, cicak, drawSticker, kadal, kakek, nenek, pintu, svgImage } from './art.js';
+import { PINTU } from './pintu.js';
 import { Net } from './net.js';
 
 const $ = (s) => document.querySelector(s);
@@ -32,6 +33,7 @@ function paintFaces() {
   for (const el of $$('[data-char]')) { const [slot, mood] = el.dataset.char.split(':'); el.replaceChildren(character(+slot, mood)); }
   $('#cover').replaceChildren();
   if (S?.phase === 'lobby') showLobby();
+  if (S?.phase === 'setup') showSetup();
   if (S?.phase === 'draw') showDraw();
 }
 async function shrink(file) {
@@ -171,21 +173,55 @@ function onState(m) {
   $('[data-by]').textContent = m.prompt?.by ? `Titipan rahasia dari ${m.prompt.by}` : '';
   $('[data-name=me]').textContent = who(m.you);
   $('[data-name=peer]').textContent = who(1 - m.you) + (m.players[1 - m.you]?.online ? '' : ' (terputus)');
-  ({ lobby: showLobby, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && paintAlbum() }[m.phase])?.();
+  ({ lobby: showLobby, setup: showSetup, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && paintAlbum() }[m.phase])?.();
 }
 
 // ---------- lobi ----------
-function showLobby() {
-  $('#roomCode').textContent = S.code;
-  for (const s of [0, 1]) {
-    const p = S.players[s], seat = $('#seat' + s);
+function showSeats() {
+  for (const seat of $$('[data-seat]')) {
+    const s = +seat.dataset.seat, p = S.players[s];
     seat.classList.toggle('empty', !p?.online);
     seat.replaceChildren(character(s, p?.online ? 'senang' : 'kaget'), document.createElement('b'), document.createElement('small'));
     seat.querySelector('b').textContent = p ? p.name + (s === S.you ? ' (kamu)' : '') : 'Belum datang';
-    seat.querySelector('small').textContent = p && !p.online ? 'sedang terputus' : p?.secrets ? `menitip ${p.secrets} prompt rahasia` : '';
+    seat.querySelector('small').textContent = p && !p.online ? 'sedang terputus' : S.phase === 'setup' && p?.secrets ? `menitip ${p.secrets} prompt rahasia` : '';
   }
-  for (const g of $$('[data-set]')) for (const b of g.children) b.setAttribute('aria-pressed', String(S.settings[g.dataset.set]) === b.dataset.v);
+}
+$('#doors').append(...PINTU.map((d) => {
+  const b = document.createElement('button');
+  b.className = 'door'; b.dataset.door = d.id;
+  b.innerHTML = `${pintu(d)}<span class="visitors"></span><span class="sign"><b>${d.name}</b><small>${d.about}</small>${d.open ? '' : '<em>Segera hadir</em>'}</span>`;
+  b.onclick = () => net.send({ t: 'pick', id: S.at[S.you] === d.id ? null : d.id });
+  return b;
+}));
+function hallHint() {
+  const me = PINTU.find((d) => d.id === S.at[S.you]), they = PINTU.find((d) => d.id === S.at[1 - S.you]), peer = S.players[1 - S.you];
+  if (me && !me.open) return `${me.name} belum bisa dimainkan. Pintunya masih dikunci.`;
+  if (!peer) return me ? 'Bagikan kode rumahnya. Pintu terbuka kalau kalian berdua memilihnya.' : 'Bagikan kode rumahnya supaya bisa memilih berdua.';
+  if (!peer.online) return `${peer.name} sedang terputus. Tunggu sebentar.`;
+  if (me) return `Kamu menunggu di pintu ${me.name}. Ajak ${peer.name} mengetuk pintu yang sama.`;
+  if (they?.open) return `${peer.name} mengajakmu ke ${they.name}. Ketuk pintunya untuk ikut.`;
+  if (they) return `${peer.name} penasaran dengan ${they.name}, tapi pintunya masih dikunci.`;
+  return 'Ketuk pintu yang sama untuk masuk berdua.';
+}
+function showLobby() {
+  $('#roomCode').textContent = S.code;
+  showSeats();
+  for (const b of $('#doors').children) {
+    const here = [0, 1].filter((s) => S.at[s] === b.dataset.door && S.players[s]?.online);
+    b.setAttribute('aria-pressed', String(S.at[S.you] === b.dataset.door));
+    b.classList.toggle('visited', here.length > 0);
+    b.classList.toggle('invited', here.includes(1 - S.you));
+    b.querySelector('.visitors').replaceChildren(...here.map((s) => character(s, PINTU.find((d) => d.id === b.dataset.door).open ? 'senang' : 'kaget')));
+  }
+  $('#hallHint').textContent = hallHint();
   $('#faceReset').hidden = !faces[S.you];
+}
+for (const b of $$('[data-lobby]')) b.onclick = () => net.send({ t: 'lobby' });
+
+// ---------- persiapan Gambar Bareng ----------
+function showSetup() {
+  showSeats();
+  for (const g of $$('[data-set]')) for (const b of g.children) b.setAttribute('aria-pressed', String(S.settings[g.dataset.set]) === b.dataset.v);
   const both = S.players.every((p) => p?.online);
   $('#start').disabled = !both;
   $('#start').textContent = both ? 'Mulai menggambar' : 'Menunggu lawan main…';
@@ -201,7 +237,7 @@ $('#again').onclick = () => net.send({ t: 'again' });
 $('#share').onclick = async () => {
   const url = `${location.origin}/?room=${S.code}`;
   try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Gambreng', text: `Ayo gambar bareng. Kode: ${S.code}`, url });
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Gambreng', text: `Ayo main bareng. Kode: ${S.code}`, url });
     else { await navigator.clipboard.writeText(url); flash('Tautan disalin.'); }
   } catch (e) { if (e.name !== 'AbortError') flash('Tautan gagal disalin. Sebutkan saja kodenya: ' + S.code); }
 };

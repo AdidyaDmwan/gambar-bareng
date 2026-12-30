@@ -68,6 +68,24 @@ export function kadal(mood = 'takut') {
   ${shock ? `<path d="M50 122C22 122 22 96 10 90M94 122c14 0 16-6 20-14" fill="none" ${line}/>` : `<path d="M52 118c-12 14 4 26 18 18M94 118c12 12 2 26-14 20" fill="none" ${line}/>`}</svg>`;
 }
 
+/** Pintu lobi. Daunnya (.leaf) dibuka dan digoyang lewat CSS. */
+const LAMBANG = {
+  gambar: `<path d="M62 74l64-6 6 66-66 6Z" fill="#fff" ${line}/><path d="M76 118c4-30 18-30 20-10s14 10 22-14" fill="none" stroke="#3f9fb0" stroke-width="7" stroke-linecap="round"/><path d="M146 66l12 9-36 50-15 8 3-17Z" fill="#ffc93c" ${line}/>`,
+  kenal: `<path d="M56 70q44-16 88 0 8 28-2 50-22 8-42 6l-22 20 2-22q-14 0-22-6-10-24-2-48Z" fill="#fff" ${line}/><path d="M88 88c2-14 28-12 24 4-2 8-12 8-12 16M100 118v1" fill="none" stroke="#e8432e" stroke-width="9" stroke-linecap="round"/>`,
+  foto: `<path d="M54 84l24-2 8-14h30l8 13 24 2-3 54q-44 7-88 0Z" fill="#ffc93c" ${line}/>${eye(100, 108, 22, 3, 2, 8)}<path d="M132 94h4" ${line}/>`,
+  tantangan: `<path d="M60 76l42-10 16 62-42 11Z" fill="#fff" ${line}/><path d="M100 78l42 12-18 61-42-12Z" fill="#a8d94a" ${line}/><path d="M118 94l-8 20 12 2-9 20" fill="none" ${line}/>`,
+  kenangan: `<path d="M100 80q-22-14-46-6v62q24-6 46 8 22-14 46-8V74q-24-8-46 6Z" fill="#fff" ${line}/><path d="M100 80v62" ${line}/><path d="M77 118c-22-16-6-30 0-18 6-12 22 2 0 18Z" fill="#e8432e" stroke="${INK}" stroke-width="4"/><path d="M112 98l22-5M112 114l22-5" stroke="#a9a1c4" stroke-width="5" stroke-linecap="round"/>`,
+  kerjasama: `<path d="M74 132q26 22 52 0" fill="none" stroke="#fff1c9" stroke-width="7"/><path d="M52 138q-4-54 20-56t22 56Z" fill="#7fd0d8" ${line}/><path d="M106 138q-2-66 22-68t22 68Z" fill="#ff9ec4" ${line}/>${eye(74, 104, 12, 4, 0, 4)}${eye(126, 94, 13, -4, 1, 4)}`,
+};
+export function pintu({ id, color, open }) {
+  const lock = `<path d="M30 156l140 26M170 152L30 188" fill="none" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M30 156l140 26M170 152L30 188" fill="none" stroke="#a9a1c4" stroke-width="6" stroke-dasharray="11 5"/><path d="M88 164v-12q12-16 24 0v12" fill="none" ${line}/><path d="M80 164h40l-3 30H83Z" fill="#ffc93c" ${line}/><path d="M100 174v8" ${line}/>`;
+  return `<svg class="art pintu" viewBox="0 0 200 240" aria-hidden="true">
+  <path d="M20 236L14 40Q98-14 184 32l-4 204Z" fill="#6b3f2a" ${line}/><path d="M34 236L30 52q68-42 138-6l-2 190Z" fill="${INK}"/>
+  <path class="glow" d="M34 236L30 52q68-42 138-6l-2 190Z" fill="#ffe28a"/>
+  <g class="leaf"><path d="M34 236L30 52q68-42 138-6l-2 190Z" fill="${color}" ${line}/><path d="M48 222l-2-34M152 222l2-34M48 60v84M154 56l-1 88" fill="none" stroke="${INK}" stroke-opacity=".28" stroke-width="6" stroke-linecap="round"/>
+  ${LAMBANG[id]}${open ? `<circle cx="146" cy="172" r="9" fill="#ffc93c" ${line}/>` : lock}</g></svg>`;
+}
+
 export const PAIR = [kakek, nenek];
 
 export const STICKERS = [
