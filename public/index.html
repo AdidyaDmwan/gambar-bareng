@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0f3a40">
+<title>Gambreng</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="home">
+<p class="banner" id="banner" role="status" hidden></p>
+<main class="stage">
+
+  <section class="home" data-on="home">
+    <div class="hero"><div data-art="kecap:takut" class="bob"></div><h1 class="logo">Gambreng</h1><div data-art="kerupuk:sombong" class="bob late"></div></div>
+    <div class="card">
+      <label for="name">Namamu</label>
+      <input id="name" maxlength="14" autocomplete="nickname" placeholder="Tulis namamu">
+      <button class="btn red" id="create">Buka warung baru</button>
+      <form id="joinForm" class="join">
+        <label for="code">Sudah dapat kode?</label>
+        <div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE"><button class="btn yellow">Masuk</button></div>
+      </form>
+      <p class="error" role="alert" id="homeError"></p>
+    </div>
+  </section>
+
+  <section class="lobby" data-on="lobby">
+    <div class="card codecard">
+      <span>Kode warung</span><strong id="roomCode"></strong>
+      <button class="btn yellow small" id="share">Bagikan tautan</button>
+    </div>
+    <div class="seats"><div class="seat" id="seat0"></div><div class="seat" id="seat1"></div></div>
+    <div class="card settings">
+      <fieldset><legend>Waktu per ronde</legend><div class="pick" data-set="dur"><button data-v="60">1 menit</button><button data-v="120">2 menit</button><button data-v="180">3 menit</button></div></fieldset>
+      <fieldset><legend>Isi prompt</legend><div class="pick" data-set="cat"><button data-v="campur">Campur</button><button data-v="konyol">Konyol</button><button data-v="dia">Saling gambar</button></div></fieldset>
+      <fieldset><legend>Gambar lawan main</legend><div class="pick" data-set="surprise"><button data-v="false">Terlihat live</button><button data-v="true">Kejutan</button></div></fieldset>
+      <details id="secretBox"><summary>Titip prompt rahasia</summary>
+        <p>Maksimal 3. Isinya baru ketahuan saat ronde dimulai.</p>
+        <input class="secret" maxlength="80" aria-label="Prompt rahasia 1"><input class="secret" maxlength="80" aria-label="Prompt rahasia 2"><input class="secret" maxlength="80" aria-label="Prompt rahasia 3">
+        <button class="btn yellow small" id="saveSecrets">Titipkan</button>
+      </details>
+      <button class="btn red" id="start"></button>
+    </div>
+    <button class="link" data-leave>Keluar dari warung</button>
+  </section>
+
+  <section class="countdown" data-on="countdown">
+    <p class="roundno" data-round></p><h2 class="bigprompt" data-prompt></h2><p class="by" data-by></p><div class="count" id="count" aria-live="assertive"></div>
+  </section>
+
+  <section class="draw" data-on="draw">
+    <header class="top">
+      <div class="prompt"><span data-round></span><b data-prompt></b></div>
+      <div class="timer" role="timer"><div data-art="cicak"></div><div class="tail"><i id="tail"></i></div><b id="clock"></b></div>
+    </header>
+    <figure class="paper mine"><canvas id="mine" aria-label="Kanvasmu"></canvas><figcaption data-name="me"></figcaption></figure>
+    <figure class="paper theirs" id="theirs"><canvas id="peer" aria-label="Kanvas lawan main"></canvas><div class="cover" id="cover"></div><figcaption data-name="peer"></figcaption></figure>
+    <div class="tools" role="toolbar" aria-label="Alat gambar">
+      <div class="swatches" id="swatches"></div>
+      <div class="sizes" id="sizes"></div>
+      <div class="kit">
+        <button data-tool="brush" title="Kuas (B)"><svg viewBox="0 0 24 24"><path d="M20 3 10 13l2 2L21 5ZM8 14c-3 0-3 3-5 6 4 1 8 0 8-3Z"/></svg><span>Kuas</span></button>
+        <button data-tool="erase" title="Penghapus (E)"><svg viewBox="0 0 24 24"><path d="m14 4 6 6-9 10H7l-4-4ZM8 10l6 6"/></svg><span>Hapus</span></button>
+        <button data-tool="fill" title="Ember warna (F)"><svg viewBox="0 0 24 24"><path d="m10 3 9 9-7 7-8-8 8-7M20 15c2 3 2 5 0 5s-2-2 0-5Z"/></svg><span>Ember</span></button>
+        <button id="undo" title="Batalkan (Z)"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10c8 0 7 9 1 9h-3" fill="none"/></svg><span>Undo</span></button>
+        <button id="clear" title="Kosongkan kertas"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1 14H6ZM3 7h18M9 7V3h6v4"/></svg><span>Bersih</span></button>
+      </div>
+      <button class="btn red small" id="done"></button>
+    </div>
+  </section>
+
+  <section class="reveal" data-on="reveal">
+    <h2><span data-round></span><b data-prompt></b></h2>
+    <div class="pair" id="revealPair"></div>
+    <div class="card reactions"><p id="stickHint"></p><div id="stickers"></div></div>
+    <div class="row center"><button class="btn yellow" id="save">Unduh gambar</button><button class="btn red" id="next"></button></div>
+  </section>
+
+  <section class="final" data-on="final">
+    <h2 class="logo small">Tiga ronde, dua korban</h2>
+    <div id="album"></div>
+    <div class="row center"><button class="btn yellow" id="saveAll">Unduh semua ronde</button><button class="btn red" id="again">Main lagi</button></div>
+    <button class="link" data-leave>Keluar dari warung</button>
+  </section>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

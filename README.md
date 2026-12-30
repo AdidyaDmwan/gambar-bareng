@@ -1,0 +1,42 @@
+# Gambreng
+
+Gambar bareng jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, karakter, dan gambarnya orisinal.
+
+Satu orang membuka warung dan membagikan kode 4 huruf. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
+
+## Meng-online-kan (gratis)
+
+Perlu akun [Cloudflare](https://dash.cloudflare.com/sign-up) dan [Node.js](https://nodejs.org) 22 atau lebih baru. Di folder ini:
+
+```bash
+npm install
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put SITE_PASSWORD
+```
+
+Perintah terakhir meminta kata sandi website. Buat yang panjang, dan jangan pakai kata sandi akun lain. Sebelum diisi, website menolak semua orang. Alamatnya muncul setelah `deploy`, berakhiran `.workers.dev`.
+
+Mengganti kata sandi dengan perintah yang sama akan mengeluarkan semua perangkat yang sudah masuk.
+
+## Mencoba di laptop sendiri
+
+```bash
+cp .dev.vars.example .dev.vars
+npm run dev
+```
+
+Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendirian, buka jendela kedua dalam mode samaran.
+
+`npm test` memainkan satu permainan penuh dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
+
+## Isi folder
+
+- `src/prompts.js`: daftar prompt, silakan tambah
+- `src/room.js`: aturan permainan, waktu, dan sinkronisasi
+- `src/worker.js`, `src/auth.js`: kunci kata sandi dan alamat halaman
+- `public/art.js`: karakter dan stiker
+- `public/board.js`: kanvas, kuas, ember warna, dan undo
+- `public/app.js`, `public/style.css`: tampilan
+
+Server menyimpan gambar sementara dan menghapusnya setelah room tidak dipakai sekitar 24 jam. Font Grandstander memakai lisensi OFL (`public/fonts/OFL.txt`).
