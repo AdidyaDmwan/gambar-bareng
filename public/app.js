@@ -1,5 +1,6 @@
 import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
-import { INK, PAIR, STICKERS, cicak, drawSticker, kadal, kakek, nenek, svgImage } from './art.js';
+import { INK, PAIR, STICKERS, cicak, drawSticker, kadal, kakek, nenek, sampul, svgImage } from './art.js';
+import { PERMAINAN } from './permainan.js';
 import { Net } from './net.js';
 
 const $ = (s) => document.querySelector(s);
@@ -31,7 +32,8 @@ function character(slot, mood) {
 function paintFaces() {
   for (const el of $$('[data-char]')) { const [slot, mood] = el.dataset.char.split(':'); el.replaceChildren(character(+slot, mood)); }
   $('#cover').replaceChildren();
-  if (S?.phase === 'lobby') showLobby();
+  if (!S || S.phase === 'lobby') showLobby();
+  if (S?.phase === 'setup') showSetup();
   if (S?.phase === 'draw') showDraw();
 }
 async function shrink(file) {
@@ -50,63 +52,93 @@ $('#faceFile').onchange = async (e) => {
   e.target.value = '';
   if (!file) return;
   $('#faceError').textContent = '';
-  try { const img = await shrink(file); store.set('face', img); net.send({ t: 'face', img }); }
+  try { const img = await shrink(file); store.set('face', img); saveFace(img); }
   catch { $('#faceError').textContent = 'Gambar itu tidak bisa dibuka. Coba file JPG atau PNG.'; }
 };
-$('#faceReset').onclick = () => { store.set('face', ''); net.send({ t: 'face', img: null }); };
+$('#faceReset').onclick = () => { store.set('face', ''); saveFace(null); };
+/** Tanpa room, gambarnya cukup disimpan di perangkat ini dan dikirim saat masuk room. */
+function saveFace(img) { if (S) net.send({ t: 'face', img }); else { faces[0] = img; paintFaces(); } }
 
 // ---------- hiasan ----------
 for (const el of $$('[data-art]')) {
   const [name, mood] = el.dataset.art.split(':');
-  el.innerHTML = { kakek, nenek, cicak, kadal }[name](mood);
+  el.innerHTML = { kakek, nenek, cicak, kadal, sampul }[name](mood);
 }
 const banner = (msg) => { $('#banner').hidden = !msg; $('#banner').textContent = msg || ''; };
 const flash = (msg) => { banner(msg); clearTimeout(flash.t); flash.t = setTimeout(() => net?.open !== false && banner(''), 2500); };
 
-// ---------- halaman depan ----------
-$('#name').value = store.get('name') || '';
+// ---------- nama, kode, dan room ----------
 const invited = /^[A-Za-z]{4}$/.exec(new URLSearchParams(location.search).get('room') || '')?.[0].toUpperCase();
-if (invited) $('#code').value = invited;
+let wanted = null; // permainan yang dipilih sebelum punya room
+let afterName = null;
 
-function needName() {
-  const name = $('#name').value.trim();
-  if (!name) { $('#homeError').textContent = 'Tulis namamu dulu.'; $('#name').focus(); return null; }
-  store.set('name', name);
-  return name;
+for (const b of $$('[data-close]')) b.onclick = () => b.closest('dialog').close();
+function openJoin(error = '', code = '') {
+  $('#joinName').value = store.get('name') || '';
+  $('#code').value = code;
+  $('#joinError').textContent = error;
+  $('#joinBox').showModal();
+  ($('#joinName').value ? $('#code') : $('#joinName')).focus();
 }
-$('#create').onclick = async () => {
-  const name = needName();
+$('#openJoin').onclick = () => openJoin();
+$('#joinBox form').onsubmit = (e) => {
+  e.preventDefault();
+  const name = $('#joinName').value.trim();
+  if (!name) { $('#joinError').textContent = 'Tulis namamu dulu.'; return; }
+  store.set('name', name);
+  $('#joinBox').close();
+  enter($('#code').value.toUpperCase(), name);
+};
+function openProfile(then = null) {
+  afterName = then;
+  $('#name').value = store.get('name') || '';
+  $('#faceError').textContent = '';
+  $('#profileBox').showModal();
+}
+$('#openProfile').onclick = () => openProfile();
+$('#profileBox form').onsubmit = (e) => {
+  e.preventDefault();
+  const name = $('#name').value.trim(), renamed = name !== store.get('name');
   if (!name) return;
+  store.set('name', name);
+  $('#profileBox').close();
+  if (S && renamed) enter(S.code, name); else showLobby();
+  afterName?.();
+};
+async function openHouse() {
+  if (!store.get('name')) return openProfile(openHouse);
   $('#create').disabled = true;
   try {
     const res = await fetch('/api/room', { method: 'POST' });
     if (res.status === 401) return location.reload();
-    enter((await res.json()).code, name);
-  } catch { $('#homeError').textContent = 'Rumahnya gagal dibuka. Periksa internetmu, lalu coba lagi.'; }
+    enter((await res.json()).code, store.get('name'));
+  } catch { wanted = null; flash('Rumahnya gagal dibuka. Periksa internetmu, lalu coba lagi.'); }
   finally { $('#create').disabled = false; }
-};
-$('#joinForm').onsubmit = (e) => {
-  e.preventDefault();
-  const name = needName(), code = $('#code').value.trim().toUpperCase();
-  if (!name) return;
-  if (!/^[A-Z]{4}$/.test(code)) { $('#homeError').textContent = 'Kodenya terdiri dari 4 huruf.'; return; }
-  enter(code, name);
-};
+}
+$('#create').onclick = () => { wanted = null; openHouse(); };
+function play(id) {
+  if (S) return net.send({ t: 'pick', id: S.at[S.you] === id ? null : id });
+  wanted = id;
+  openHouse();
+}
 function enter(code, name) {
-  $('#homeError').textContent = '';
   net?.close();
   history.replaceState(null, '', '?room=' + code);
   store.set('room', code);
   net = new Net(code, { pid, name }, receive);
 }
 function leave(reason = '') {
+  const code = S?.code ?? net?.code;
   net?.close();
   net = null; S = null; gid = null;
   store.set('room', '');
   history.replaceState(null, '', '/');
   banner('');
-  $('#homeError').textContent = reason;
-  document.body.dataset.screen = 'home';
+  wanted = null;
+  faces[0] = store.get('face') || null; faces[1] = null;
+  document.body.dataset.screen = 'lobby';
+  paintFaces();
+  if (reason) openJoin(reason, code);
 }
 for (const b of $$('[data-leave]')) b.onclick = () => leave();
 
@@ -127,7 +159,7 @@ function receive(m) {
     case 'faces':
       faces[0] = m.faces[0]; faces[1] = m.faces[1];
       paintFaces();
-      if (!faces[S.you] && m.fresh && store.get('face')) net.send({ t: 'face', img: store.get('face') });
+      if (S && !faces[S.you] && m.fresh && store.get('face')) net.send({ t: 'face', img: store.get('face') });
       break;
     case 's':
       if (peer.live?.i !== m.i) { if (peer.live) peer.end(); peer.begin(m); }
@@ -157,9 +189,12 @@ const key = () => `${S.gid}:${S.round}`;
 
 function onState(m) {
   const before = S;
+  let invite = false;
   skew = m.now - Date.now();
   if (m.gid !== gid) { gid = m.gid; for (const k in draws) delete draws[k]; }
   S = m;
+  if (wanted && m.phase === 'lobby') { net.send({ t: 'pick', id: wanted }); wanted = null; }
+  if (m.phase === 'lobby' && m.at[1 - m.you] && !m.at[m.you] && before?.at[1 - m.you] !== m.at[1 - m.you]) invite = true;
   if (m.phase === 'countdown' && mine.key !== key()) { finishStroke(); mine.reset([]); peer.reset([]); mine.key = key(); }
   if (before?.phase === 'draw' && m.phase !== 'draw') finishStroke();
   document.body.dataset.screen = m.phase;
@@ -171,21 +206,53 @@ function onState(m) {
   $('[data-by]').textContent = m.prompt?.by ? `Titipan rahasia dari ${m.prompt.by}` : '';
   $('[data-name=me]').textContent = who(m.you);
   $('[data-name=peer]').textContent = who(1 - m.you) + (m.players[1 - m.you]?.online ? '' : ' (terputus)');
-  ({ lobby: showLobby, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && paintAlbum() }[m.phase])?.();
+  if (invite) flash(`${who(1 - m.you)} mengajakmu main.`);
+  ({ lobby: showLobby, setup: showSetup, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && paintAlbum() }[m.phase])?.();
 }
 
 // ---------- lobi ----------
-function showLobby() {
-  $('#roomCode').textContent = S.code;
-  for (const s of [0, 1]) {
-    const p = S.players[s], seat = $('#seat' + s);
+function showSeats() {
+  for (const seat of $$('[data-seat]')) {
+    const s = +seat.dataset.seat, p = S ? S.players[s] : s ? null : { name: store.get('name') || 'Kamu', online: true };
     seat.classList.toggle('empty', !p?.online);
     seat.replaceChildren(character(s, p?.online ? 'senang' : 'kaget'), document.createElement('b'), document.createElement('small'));
-    seat.querySelector('b').textContent = p ? p.name + (s === S.you ? ' (kamu)' : '') : 'Belum datang';
-    seat.querySelector('small').textContent = p && !p.online ? 'sedang terputus' : p?.secrets ? `menitip ${p.secrets} prompt rahasia` : '';
+    seat.querySelector('b').textContent = p ? p.name + (S && s === S.you ? ' (kamu)' : '') : 'Belum datang';
+    seat.querySelector('small').textContent = p && !p.online ? 'sedang terputus' : S?.phase === 'setup' && p?.secrets ? `menitip ${p.secrets} prompt rahasia` : '';
   }
+}
+$('#games').append(...PERMAINAN.map((g) => {
+  const b = document.createElement('button');
+  b.className = 'game'; b.dataset.play = g.id;
+  b.innerHTML = `<span class="cover-art">${sampul()}</span><b>${g.name}</b><small>${g.about}</small><em></em>`;
+  return b;
+}), Object.assign(document.createElement('div'), { className: 'soon', innerHTML: `<div>${kadal('kaget')}</div><p><b>Segera hadir</b>Game dan fitur lainnya sedang disiapkan.</p>` }));
+for (const b of $$('[data-play]')) b.onclick = () => play(b.dataset.play);
+
+function showLobby() {
+  const name = store.get('name'), me = S?.you ?? 0, peer = S?.players[1 - me];
+  $('#hello').textContent = name ? `Halo, ${name}! Main apa malam ini?` : 'Halo! Main apa malam ini?';
+  $('#openProfile').replaceChildren(character(me, 'senang'));
+  $('#profileFace').replaceChildren(character(me, 'senang'));
+  $('#faceReset').hidden = !faces[me];
+  $('#noRoom').hidden = !!S; $('#inRoom').hidden = !S;
+  $('#roomCode').textContent = S?.code ?? '';
+  showSeats();
+  const waiting = S?.at[me] === 'gambar', called = !waiting && peer?.online && S?.at[1 - me] === 'gambar';
+  $('#feature').classList.toggle('called', !!called);
+  $('#featureTag').textContent = called ? `${peer.name} mengajakmu` : 'Gambar Bareng';
+  $('#featureHint').textContent = !waiting ? 'Gambar di waktu yang sama, lalu lihat siapa yang paling ngawur.'
+    : !peer ? `Kirim kode ${S.code} ke teman mainmu. Permainan dibuka setelah dia datang dan ikut.`
+      : peer.online ? `Menunggu ${peer.name} menekan "Ikut main".` : `${peer.name} sedang terputus. Tunggu sebentar.`;
+  const label = waiting ? 'Batal' : called ? 'Ikut main' : 'Mulai main';
+  $('.feature [data-play]').textContent = label;
+  $('.game em').textContent = waiting ? 'Menunggu' : label;
+}
+for (const b of $$('[data-lobby]')) b.onclick = () => net.send({ t: 'lobby' });
+
+// ---------- persiapan Gambar Bareng ----------
+function showSetup() {
+  showSeats();
   for (const g of $$('[data-set]')) for (const b of g.children) b.setAttribute('aria-pressed', String(S.settings[g.dataset.set]) === b.dataset.v);
-  $('#faceReset').hidden = !faces[S.you];
   const both = S.players.every((p) => p?.online);
   $('#start').disabled = !both;
   $('#start').textContent = both ? 'Mulai menggambar' : 'Menunggu lawan main…';
@@ -201,7 +268,7 @@ $('#again').onclick = () => net.send({ t: 'again' });
 $('#share').onclick = async () => {
   const url = `${location.origin}/?room=${S.code}`;
   try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Gambreng', text: `Ayo gambar bareng. Kode: ${S.code}`, url });
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Gambreng', text: `Ayo main bareng. Kode: ${S.code}`, url });
     else { await navigator.clipboard.writeText(url); flash('Tautan disalin.'); }
   } catch (e) { if (e.name !== 'AbortError') flash('Tautan gagal disalin. Sebutkan saja kodenya: ' + S.code); }
 };
@@ -411,4 +478,8 @@ $('#save').onclick = () => download([S.round]);
 $('#saveAll').onclick = () => download(S.prompts.map((_, i) => i + 1));
 
 // Halaman dimuat ulang di tengah permainan: langsung kembali ke room yang sama.
+faces[0] = store.get('face') || null;
+paintFaces();
+document.body.dataset.screen = 'lobby'; // baru tampil setelah semua tombol berfungsi
 if (invited && store.get('room') === invited && store.get('name')) enter(invited, store.get('name'));
+else if (invited) openJoin('', invited);

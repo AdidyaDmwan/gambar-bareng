@@ -1,8 +1,10 @@
 # Gambreng
 
-Gambar bareng jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, karakter, dan gambarnya orisinal.
+Tempat main jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, karakter, dan gambarnya orisinal.
 
-Satu orang membuka rumah dan membagikan kode 4 huruf. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
+Satu orang membuka rumah dan membagikan kode 4 huruf. Di lobi, satu orang memilih permainan dan yang lain menekan "Ikut main". Setelah selesai main, keduanya bisa kembali ke lobi tanpa kode baru.
+
+Permainan yang sudah ada: Gambar Bareng. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
 
 ## Meng-online-kan (gratis)
 
@@ -28,17 +30,18 @@ npm run dev
 
 Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendirian, buka jendela kedua dalam mode samaran.
 
-`npm test` memainkan satu permainan penuh dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
+`npm test` memainkan dua permainan sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
 
 ## Isi folder
 
 - `src/prompts.js`: daftar prompt, silakan tambah
+- `public/permainan.js`: daftar permainan di lobi
 - `src/room.js`: aturan permainan, waktu, dan sinkronisasi
 - `src/worker.js`, `src/auth.js`: kunci kata sandi dan alamat halaman
 - `public/art.js`: karakter dan stiker
 - `public/board.js`: kanvas, kuas, ember warna, dan undo
 - `public/app.js`, `public/style.css`: tampilan
 
-Di lobi, setiap pemain bisa memakai gambar dari perangkatnya sebagai karakter. Gambar itu tersimpan di browser pemain dan di room, tidak pernah di repo ini.
+Lewat tombol profil di lobi, setiap pemain bisa memakai gambar dari perangkatnya sebagai karakter. Gambar itu tersimpan di browser pemain dan di room, tidak pernah di repo ini.
 
 Server menyimpan gambar sementara dan menghapusnya setelah room tidak dipakai sekitar 24 jam. Font Grandstander memakai lisensi OFL (`public/fonts/OFL.txt`).

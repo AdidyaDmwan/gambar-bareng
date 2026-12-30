@@ -68,6 +68,16 @@ export function kadal(mood = 'takut') {
   ${shock ? `<path d="M50 122C22 122 22 96 10 90M94 122c14 0 16-6 20-14" fill="none" ${line}/>` : `<path d="M52 118c-12 14 4 26 18 18M94 118c12 12 2 26-14 20" fill="none" ${line}/>`}</svg>`;
 }
 
+/** Sampul Gambar Bareng: prompt yang sama, "ikan ikut lomba lari", menurut dua orang yang berbeda. */
+export function sampul() {
+  const crayon = (d, c, w = 7) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const sheet = (x, y, r, tag, inner) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M6 8h176v190H6Z" fill="${INK}"/><path d="M0 0h176v190H0Z" fill="#fff" ${line}/>${inner}<path d="M70-14h36v28H70Z" fill="${tag}" ${line}/></g>`;
+  return `<svg class="art sampul" viewBox="0 0 420 290" aria-hidden="true"><path d="M6 34q204 44 408-8" fill="none" ${line}/>
+  ${sheet(26, 54, -5, '#e8432e', `<path d="M40 84c20-40 72-40 92-6l26-22-4 58-24-18c-20 34-72 30-90-12Z" fill="#7fd0d8" ${line}/>${eye(66, 78, 11, 3, 1, 4)}${crayon('M54 98q8 8 18 3M78 118l-16 26-14-2M104 116l14 24 14-6', INK)}${crayon('M16 164h142', '#7aa52f', 9)}${crayon('M150 124l16-4M152 140l18 2', '#a9a1c4')}`)}
+  ${sheet(222, 46, 6, '#3f9fb0', `${crayon('M30 96c10-54 84-58 98-8 8 40-86 62-98 8ZM126 88l32-28 2 60-34-26', '#e8432e', 8)}${eye(58, 72, 15, 2, 2, 5)}${eye(84, 64, 9, 1, 0, 3)}${crayon('M48 108l10-8 10 9 11-9 9 8', INK)}${crayon('M64 128v30H50M96 124l4 32h14', '#e8432e', 8)}${crayon('M20 26l10 14M44 18l4 16', '#ffc93c', 8)}${crayon('M22 170q60-12 136 0', '#c98f4a', 9)}`)}
+  <g transform="rotate(38 210 222)"><path d="M196 150h28v84l-14 30-14-30Z" fill="#ffc93c" ${line}/><path d="M196 234h28M205 254l5 10 5-10" ${line} fill="${INK}"/><path d="M196 150h28v-20h-28Z" fill="#ff9ec4" ${line}/></g></svg>`;
+}
+
 export const PAIR = [kakek, nenek];
 
 export const STICKERS = [

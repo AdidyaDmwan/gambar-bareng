@@ -5,33 +5,35 @@
 <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0f3239">
 <title>Gambreng</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
 </head>
-<body data-screen="home">
+<body data-screen="memuat">
 <p class="banner" id="banner" role="status" hidden></p>
 <main class="stage">
 
-  <section class="home" data-on="home">
-    <div class="hero"><div data-art="kakek:biasa" class="bob"></div><h1 class="logo">Gambreng</h1><div data-art="nenek:biasa" class="bob late"></div></div>
-    <div class="card">
-      <label for="name">Namamu</label>
-      <input id="name" maxlength="14" autocomplete="nickname" placeholder="Tulis namamu">
-      <button class="btn red" id="create">Buka rumah baru</button>
-      <form id="joinForm" class="join">
-        <label for="code">Sudah dapat kode?</label>
-        <div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE"><button class="btn yellow">Masuk</button></div>
-      </form>
-      <p class="error" role="alert" id="homeError"></p>
+  <section class="lobby" data-on="lobby">
+    <header class="card bar">
+      <h1 class="logo">Gambreng</h1>
+      <button class="btn dark small" id="openJoin" aria-label="Masuk dengan kode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 8 8M16 16l3-3"/></svg><span class="wide">Masuk dengan kode</span><span class="narrow">Kode</span></button>
+      <button class="avatar" id="openProfile" aria-label="Ubah nama dan gambarmu"></button>
+    </header>
+    <div class="scene"><h2 id="hello"></h2><div class="cast"><div data-char="0:senang" class="bob"></div><div data-char="1:senang" class="bob late"></div></div></div>
+    <div class="columns">
+      <article class="card feature" id="feature">
+        <div><p class="tag" id="featureTag"></p><h2>Satu prompt, dua gambar</h2><p id="featureHint" role="status"></p><button class="btn red" data-play="gambar"></button></div>
+        <div data-art="sampul"></div>
+      </article>
+      <article class="card house">
+        <h2>Rumah kalian</h2>
+        <div class="seats"><div class="seat" data-seat="0"></div><div class="seat" data-seat="1"></div></div>
+        <div id="noRoom"><p>Buka rumah, lalu kirim kodenya ke teman mainmu.</p><button class="btn yellow" id="create">Buka rumah</button></div>
+        <div id="inRoom"><p class="codeline"><span>Kode</span><strong id="roomCode"></strong></p><button class="btn yellow" id="share">Bagikan tautan</button><button class="link" data-leave>Keluar dari rumah</button></div>
+      </article>
     </div>
+    <section class="card shelf"><h2>Pilih permainan</h2><div class="games" id="games"></div></section>
   </section>
 
-  <section class="lobby" data-on="lobby">
-    <div class="card codecard">
-      <span>Kode rumah</span><strong id="roomCode"></strong>
-      <button class="btn yellow small" id="share">Bagikan tautan</button>
-    </div>
-    <div class="seats"><div class="seat" id="seat0"></div><div class="lizard" data-art="kadal:takut"></div><div class="seat" id="seat1"></div></div>
-    <div class="card face"><p>Mau tampil beda? Pakai gambar dari perangkatmu sebagai karaktermu.</p>
-      <div class="row"><label class="btn yellow small" for="faceFile">Pilih gambar</label><input type="file" id="faceFile" accept="image/*"><button class="btn small" id="faceReset" hidden>Pakai karakter bawaan</button></div>
-      <p class="error" role="alert" id="faceError"></p></div>
+  <section class="setup" data-on="setup">
+    <h2 class="logo small">Gambar Bareng</h2>
+    <div class="seats"><div class="seat" data-seat="0"></div><div class="lizard" data-art="kadal:takut"></div><div class="seat" data-seat="1"></div></div>
     <div class="card settings">
       <fieldset><legend>Waktu per ronde</legend><div class="pick" data-set="dur"><button data-v="60">1 menit</button><button data-v="120">2 menit</button><button data-v="180">3 menit</button></div></fieldset>
       <fieldset><legend>Isi prompt</legend><div class="pick" data-set="cat"><button data-v="campur">Campur</button><button data-v="konyol">Konyol</button><button data-v="dia">Saling gambar</button></div></fieldset>
@@ -43,7 +45,7 @@
       </details>
       <button class="btn red" id="start"></button>
     </div>
-    <button class="link" data-leave>Keluar dari rumah</button>
+    <button class="link" data-lobby>Kembali ke lobi</button>
   </section>
 
   <section class="countdown" data-on="countdown">
@@ -83,9 +85,25 @@
     <div class="lizard" data-art="kadal:takut"></div><h2 class="logo small">Tiga ronde, dua korban</h2>
     <div id="album"></div>
     <div class="row center"><button class="btn yellow" id="saveAll">Unduh semua ronde</button><button class="btn red" id="again">Main lagi</button></div>
-    <button class="link" data-leave>Keluar dari rumah</button>
+    <button class="link" data-lobby>Kembali ke lobi</button>
   </section>
 </main>
+
+<dialog id="joinBox"><form class="card">
+  <h2>Masuk dengan kode</h2>
+  <label for="joinName">Namamu</label><input id="joinName" maxlength="14" autocomplete="nickname" required>
+  <label for="code">Kode rumah</label><input id="code" maxlength="4" minlength="4" pattern="[A-Za-z]{4}" title="4 huruf" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE" required>
+  <p class="error" role="alert" id="joinError"></p>
+  <button class="btn red">Masuk</button><button type="button" class="link" data-close>Batal</button>
+</form></dialog>
+<dialog id="profileBox"><form class="card">
+  <h2>Kamu di Gambreng</h2>
+  <div id="profileFace"></div>
+  <div class="row center"><label class="btn yellow small" for="faceFile">Pilih gambar</label><input type="file" id="faceFile" accept="image/*"><button type="button" class="btn small" id="faceReset" hidden>Pakai karakter bawaan</button></div>
+  <p class="error" role="alert" id="faceError"></p>
+  <label for="name">Namamu</label><input id="name" maxlength="14" autocomplete="nickname" required>
+  <button class="btn red">Simpan</button><button type="button" class="link" data-close>Batal</button>
+</form></dialog>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

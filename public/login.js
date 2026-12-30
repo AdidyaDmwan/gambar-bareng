@@ -16,3 +16,4 @@ document.getElementById('login').addEventListener('submit', async (e) => {
   } catch { error.textContent = 'Tidak tersambung. Periksa internetmu, lalu coba lagi.'; }
   button.disabled = false;
 });
+document.querySelector('#login .btn').disabled = false; // tombol baru aktif setelah kode ini siap
