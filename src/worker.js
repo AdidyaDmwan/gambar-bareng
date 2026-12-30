@@ -3,7 +3,7 @@ import { isLoggedIn, makeCookie, passwordMatches } from './auth.js';
 export { Room } from './room.js';
 
 // File yang boleh dimuat sebelum masuk, karena dipakai halaman kata sandi.
-const OPEN_FILES = new Set(['/style.css', '/art.js', '/login.js', '/robots.txt', '/icon.svg', '/fonts/grandstander-latin-wght-normal.woff2']);
+const OPEN_FILES = new Set(['/style.css', '/art.js', '/login.js', '/robots.txt', '/icon.svg', '/luar.svg', '/fonts/grandstander-latin-wght-normal.woff2']);
 const ROOM = /^[A-Z]{4}$/;
 
 export default {

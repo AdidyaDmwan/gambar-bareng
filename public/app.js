@@ -1,5 +1,5 @@
 import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
-import { INK, PAIR, STICKERS, cicak, drawSticker, kecap, kerupuk, svgImage } from './art.js';
+import { INK, PAIR, STICKERS, cicak, drawSticker, kakek, nenek, svgImage } from './art.js';
 import { Net } from './net.js';
 
 const $ = (s) => document.querySelector(s);
@@ -22,7 +22,7 @@ const who = (s) => S?.players[s]?.name ?? 'Kursi kosong';
 // ---------- hiasan ----------
 for (const el of $$('[data-art]')) {
   const [name, mood] = el.dataset.art.split(':');
-  el.innerHTML = { kecap, kerupuk, cicak }[name](mood);
+  el.innerHTML = { kakek, nenek, cicak }[name](mood);
 }
 const banner = (msg) => { $('#banner').hidden = !msg; $('#banner').textContent = msg || ''; };
 const flash = (msg) => { banner(msg); clearTimeout(flash.t); flash.t = setTimeout(() => net?.open !== false && banner(''), 2500); };
@@ -46,7 +46,7 @@ $('#create').onclick = async () => {
     const res = await fetch('/api/room', { method: 'POST' });
     if (res.status === 401) return location.reload();
     enter((await res.json()).code, name);
-  } catch { $('#homeError').textContent = 'Warungnya gagal dibuka. Periksa internetmu, lalu coba lagi.'; }
+  } catch { $('#homeError').textContent = 'Rumahnya gagal dibuka. Periksa internetmu, lalu coba lagi.'; }
   finally { $('#create').disabled = false; }
 };
 $('#joinForm').onsubmit = (e) => {
@@ -81,8 +81,8 @@ function receive(m) {
     case 'offline':
       banner('Sambungan putus. Sedang menyambung lagi…');
       break;
-    case 'gone': leave('Warung dengan kode itu tidak ada. Cek kodenya, atau buka yang baru.'); break;
-    case 'full': leave('Warung itu sudah terisi dua orang.'); break;
+    case 'gone': leave('Rumah dengan kode itu tidak ada. Cek kodenya, atau buka yang baru.'); break;
+    case 'full': leave('Rumah itu sudah terisi dua orang.'); break;
     case 'replaced': leave('Permainan ini dibuka di tab atau perangkat lain.'); break;
     case 'state': onState(m); break;
     case 'draw': onDrawing(m); break;
@@ -329,12 +329,11 @@ async function poster(rounds) {
   const c = document.createElement('canvas');
   c.width = W; c.height = blockH * rounds.length + 60;
   const x = c.getContext('2d');
-  x.fillStyle = '#0f3a40'; x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = '#17494f'; x.lineWidth = 4;
-  for (let i = 0; i < W; i += 110) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, c.height); x.stroke(); }
+  x.fillStyle = '#3a1f4d'; x.fillRect(0, 0, c.width, c.height);
+  x.strokeStyle = '#2c1540'; x.lineWidth = 6;
   for (let i = 0; i < c.height; i += 110) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
   await document.fonts.load('900 40px Grandstander');
-  const art = await Promise.all([svgImage(kecap('takut')), svgImage(kerupuk('senang'))]);
+  const art = await Promise.all([svgImage(kakek('kaget')), svgImage(nenek('senang'))]);
   rounds.forEach((r, n) => {
     const top = n * blockH;
     x.drawImage(art[0], 50, top + 26, 180, 216); x.drawImage(art[1], W - 230, top + 26, 180, 216);
@@ -351,7 +350,7 @@ async function poster(rounds) {
       x.fillText(who(s), px + P / 2, py + P + 66, P);
     });
   });
-  x.fillStyle = '#7fb9b9'; x.font = '700 32px Grandstander, sans-serif';
+  x.fillStyle = '#d9b3d6'; x.font = '700 32px Grandstander, sans-serif';
   x.fillText('Gambreng, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, c.height - 38);
   return c;
 }

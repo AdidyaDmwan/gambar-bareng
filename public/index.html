@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0f3a40">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#2b1640">
 <title>Gambreng</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
 </head>
 <body data-screen="home">
@@ -10,11 +10,11 @@
 <main class="stage">
 
   <section class="home" data-on="home">
-    <div class="hero"><div data-art="kecap:takut" class="bob"></div><h1 class="logo">Gambreng</h1><div data-art="kerupuk:sombong" class="bob late"></div></div>
+    <div class="hero"><div data-art="kakek:biasa" class="bob"></div><h1 class="logo">Gambreng</h1><div data-art="nenek:biasa" class="bob late"></div></div>
     <div class="card">
       <label for="name">Namamu</label>
       <input id="name" maxlength="14" autocomplete="nickname" placeholder="Tulis namamu">
-      <button class="btn red" id="create">Buka warung baru</button>
+      <button class="btn red" id="create">Buka rumah baru</button>
       <form id="joinForm" class="join">
         <label for="code">Sudah dapat kode?</label>
         <div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE"><button class="btn yellow">Masuk</button></div>
@@ -25,7 +25,7 @@
 
   <section class="lobby" data-on="lobby">
     <div class="card codecard">
-      <span>Kode warung</span><strong id="roomCode"></strong>
+      <span>Kode rumah</span><strong id="roomCode"></strong>
       <button class="btn yellow small" id="share">Bagikan tautan</button>
     </div>
     <div class="seats"><div class="seat" id="seat0"></div><div class="seat" id="seat1"></div></div>
@@ -40,11 +40,11 @@
       </details>
       <button class="btn red" id="start"></button>
     </div>
-    <button class="link" data-leave>Keluar dari warung</button>
+    <button class="link" data-leave>Keluar dari rumah</button>
   </section>
 
   <section class="countdown" data-on="countdown">
-    <p class="roundno" data-round></p><h2 class="bigprompt" data-prompt></h2><p class="by" data-by></p><div class="count" id="count" aria-live="assertive"></div>
+    <p class="roundno" data-round></p><h2 class="bigprompt" data-prompt></h2><p class="by" data-by></p><div class="duo"><div data-art="kakek:kaget"></div><div data-art="nenek:kaget"></div></div><div class="count" id="count" aria-live="assertive"></div>
   </section>
 
   <section class="draw" data-on="draw">
@@ -70,6 +70,7 @@
 
   <section class="reveal" data-on="reveal">
     <h2><span data-round></span><b data-prompt></b></h2>
+    <div class="peek left" data-art="kakek:kaget"></div><div class="peek right" data-art="nenek:kaget"></div>
     <div class="pair" id="revealPair"></div>
     <div class="card reactions"><p id="stickHint"></p><div id="stickers"></div></div>
     <div class="row center"><button class="btn yellow" id="save">Unduh gambar</button><button class="btn red" id="next"></button></div>
@@ -79,7 +80,7 @@
     <h2 class="logo small">Tiga ronde, dua korban</h2>
     <div id="album"></div>
     <div class="row center"><button class="btn yellow" id="saveAll">Unduh semua ronde</button><button class="btn red" id="again">Main lagi</button></div>
-    <button class="link" data-leave>Keluar dari warung</button>
+    <button class="link" data-leave>Keluar dari rumah</button>
   </section>
 </main>
 <script type="module" src="/app.js"></script>

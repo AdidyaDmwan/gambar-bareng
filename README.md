@@ -2,7 +2,7 @@
 
 Gambar bareng jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, karakter, dan gambarnya orisinal.
 
-Satu orang membuka warung dan membagikan kode 4 huruf. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
+Satu orang membuka rumah dan membagikan kode 4 huruf. Keduanya mendapat prompt yang sama, menggambar di kertas masing-masing selama 3 ronde, saling menempel stiker, lalu mengunduh hasilnya.
 
 ## Meng-online-kan (gratis)
 
