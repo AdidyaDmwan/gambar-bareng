@@ -8,7 +8,7 @@ const eye = (x, y, r, dx = 0, dy = 0, pr = r * 0.32) =>
 const mouth = '#7d1420';
 const UKURAN = { kakek: [200, 240], nenek: [200, 240], kadal: [160, 180], cicak: [120, 80] };
 const alamat = (nama, mood) => new URL(`./tokoh/${nama}-${mood}.webp`, import.meta.url).href;
-/** Isi gambar satu tokoh: hasil render, lalu manik mata yang bisa melirik dan berkedip. */
+/** Isi gambar satu tokoh: hasil render, lalu manik matanya, yang diam. */
 const isi = (nama, mood) => `<image href="${alamat(nama, mood)}" width="${UKURAN[nama][0]}" height="${UKURAN[nama][1]}"/>`
   + MATA[nama][mood].map(([x, y, r]) => `<g class="pupil"><circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x - r * .35}" cy="${y - r * .4}" r="${r * .3}" fill="#fff"/></g>`).join('');
 const tokoh = (nama) => (mood = 'biasa') => `<svg class="art ${nama}" data-mood="${mood}" viewBox="0 0 ${UKURAN[nama].join(' ')}" aria-hidden="true">${isi(nama, mood)}</svg>`;

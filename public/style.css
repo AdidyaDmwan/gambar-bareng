@@ -238,7 +238,6 @@ body.inroom:not([data-screen=draw], .chatting) .float { display: grid; } body.in
 .tirai { z-index: 30; right: 0; height: 50.5%; background: var(--ink); } .tirai.atas { transform-origin: top; } .tirai.bawah { top: auto; bottom: 0; transform-origin: bottom; } .tirai.garis { top: calc(50% - 4px); height: 8px; background: var(--cream); }
 .ciprat { z-index: 18; width: 14px; height: 6px; margin: -3px 0 0; background: var(--ink); border-radius: 3px; transform-origin: 0 50%; }
 .sobek { z-index: 13; width: 16px; height: 20px; border: 3px solid var(--ink); border-radius: 3px; } .sobek.krayon { width: 10px; height: 32px; border-radius: 6px 6px 2px 2px; }
-.pupil { translate: calc(var(--lx, 0px) * var(--lirik, 1)) calc(var(--ly, 0px) * var(--lirik, 1)); transition: translate .16s ease-out; transform-box: fill-box; transform-origin: center; } .kedip .pupil { scale: 1 .12; } .kakek { --lirik: .6; } .nenek { --lirik: .45; }
 .mask .baru { animation: flip .4s; }
 .cast > div, .seat .art, .setup .lizard, .soon > div { cursor: pointer; }
 .cover-art .art, #featureArt .art { transition: transform .22s cubic-bezier(.2, 1.7, .4, 1); }

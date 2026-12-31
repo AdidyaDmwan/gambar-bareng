@@ -9,10 +9,10 @@ const ada = (p, layar, nama) => p.waitForFunction(([l, n]) => window.gerak.some(
 await berdua();
 await ada(lap, 'lobby', 'scene');
 assert.equal(await lap.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-// Mata mengikuti kursor, tokoh melompat, tombol memercik
-const mata = () => lap.evaluate(() => document.querySelector('.cast .art').style.getPropertyValue('--lx'));
-await lap.mouse.move(1300, 200); await lap.waitForTimeout(100); assert.equal(await mata(), '4.0px');
-await lap.mouse.move(5, 200); await lap.waitForTimeout(100); assert.ok(parseFloat(await mata()) < 0);
+// Mata tetap diam saat kursor bergerak (permintaan pemain), tokoh melompat, tombol memercik
+const mata = () => lap.evaluate(() => [...document.querySelectorAll('.pupil')].map((x) => { const c = getComputedStyle(x), g = x.closest('.art').getAttribute('style'); return [c.translate, c.scale, c.transform, g].join(); }).join('|'));
+await lap.mouse.move(1300, 200); await lap.waitForTimeout(200); const diam = await mata();
+await lap.mouse.move(5, 200); await lap.waitForTimeout(200); assert.equal(await mata(), diam); assert.match(diam, /^none,none,none/);
 await lap.click('.cast > div', { force: true }); await ada(lap, 'lobby', 'kakek');
 // Tokoh yang diketuk marah sebentar, lalu kembali. Semua gambar tokoh termuat dan bisa masuk ke gambar unduhan.
 const wajah = (m) => lap.waitForFunction((m) => document.querySelector('.cast image').href.baseVal.includes(`kakek-${m}`), m);

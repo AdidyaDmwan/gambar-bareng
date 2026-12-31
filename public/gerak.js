@@ -32,29 +32,6 @@ new MutationObserver(() => {
   dulu = kini;
 }).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
 
-// ---------- mata mengikuti kursor atau jari, dan berkedip ----------
-const MATA = '.lobby .art, .setup .art, .final > .lizard .art';
-let titik = null, antre = 0;
-function lirik() {
-  antre = 0;
-  if (layar() === 'draw') return;
-  const semua = $$(MATA).filter((a) => a.querySelector('.pupil')).map((a) => [a, a.getBoundingClientRect()]);
-  for (const [a, r] of semua) {
-    if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
-    const x = titik ? titik[0] - r.left - r.width / 2 : 0, y = titik ? titik[1] - r.top - r.height / 3 : 0, d = Math.max(60, Math.hypot(x, y));
-    a.style.setProperty('--lx', `${((x / d) * 4).toFixed(1)}px`); a.style.setProperty('--ly', `${((y / d) * 4).toFixed(1)}px`);
-  }
-}
-const lihat = (p) => { titik = p; if (!diam()) antre ||= requestAnimationFrame(lirik); };
-let lupa = 0;
-addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && layar() !== 'draw') lihat([e.clientX, e.clientY]); }, { passive: true });
-setInterval(() => {
-  if (diam() || layar() === 'draw') return;
-  const a = $$(MATA).filter((x) => x.querySelector('.pupil')), pilih = a[Math.floor(Math.random() * a.length)];
-  if (!pilih) return;
-  pilih.classList.add('kedip'); setTimeout(() => pilih.classList.remove('kedip'), 150);
-}, 1700);
-
 // ---------- umpan balik tekan ----------
 const WARNA = ['#ffdc3d', '#f5a623', '#d23424', '#c3dc55', '#f7afd3'];
 /** Cipratan tinta kecil di titik yang ditekan. */
@@ -68,7 +45,6 @@ function ciprat(x, y) {
 }
 addEventListener('pointerdown', (e) => {
   if (layar() === 'draw') return;
-  if (e.pointerType !== 'mouse') { lihat([e.clientX, e.clientY]); clearTimeout(lupa); lupa = setTimeout(() => lihat(null), 1500); }
   const b = e.target.closest?.('.btn, .game, .avatar, .pick button');
   if (b && !b.disabled && !b.closest('dialog')) ciprat(e.clientX, e.clientY);
 }, { passive: true });

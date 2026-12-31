@@ -1,6 +1,6 @@
 """Tokoh Yuzui dari tanah liat, dibentuk dan dirender dengan Blender (modul bpy).
 Pakai: python3 seni/tokoh.py <folder hasil> [tokoh:mood ...] [--kecil]
-Manik mata tidak ikut dirender; posisinya ditulis ke mata-<tokoh>.json supaya bisa bergerak di website."""
+Manik mata tidak ikut dirender; posisinya ditulis ke mata-<tokoh>.json lalu digambar oleh public/art.js."""
 import bpy, json, math, os, sys
 from mathutils import Vector, noise, Euler
 from bpy_extras.object_utils import world_to_camera_view
