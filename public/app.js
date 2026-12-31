@@ -1,5 +1,5 @@
 import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
-import { INK, PAIR, SAMPUL, STICKERS, cicak, drawSticker, kadal, kakek, nenek, svgImage } from './art.js';
+import { INK, PAIR, SAMPUL, STICKERS, cicak, drawSticker, kadal, kakek, nenek, pintu, svgImage } from './art.js';
 import { PERMAINAN, permainan } from './permainan.js';
 import { Net } from './net.js';
 import { Chat } from './chat.js';
@@ -37,6 +37,8 @@ const tool = { kind: 'brush', c: 0, w: 1 };
 const now = () => Date.now() + skew;
 // Tebak Gambar dan Lanjut Gambar memakai satu kertas (#mine), yang digambar oleh satu orang per giliran.
 const solo = () => S.game !== 'gambar';
+// Pintu Ngeles tidak memakai kertas sama sekali.
+const quiz = () => S.game === 'ngeles';
 const iDraw = () => !solo() || S.artist === S.you;
 const incoming = () => (solo() ? mine : peer);
 const who = (s) => S?.players[s]?.name ?? 'Kursi kosong';
@@ -254,25 +256,31 @@ function onState(m) {
   $('[data-name=peer]').textContent = who(1 - m.you) + (m.players[1 - m.you]?.online ? '' : ' (terputus)');
   if (invite) flash(`${who(1 - m.you)} mengajakmu main ${permainan(m.at[1 - m.you]).name}.`);
   ({ lobby: showLobby, setup: showSetup, countdown: showDraw, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && laterAlbum() }[m.phase])?.();
-  if (changed && m.phase === 'draw' && m.game === 'tebak' && !iDraw()) { $('#guess').value = ''; if (matchMedia('(pointer: fine)').matches && !chat.busy()) $('#guess').focus(); }
+  if (changed && m.phase === 'draw' && (m.game === 'tebak' || quiz()) && !iDraw()) { $('#guess').value = ''; if (matchMedia('(pointer: fine)').matches && !chat.busy()) $('#guess').focus(); }
   if (changed && m.phase !== 'draw') $('#guess').blur();
   chat.update();
 }
 function roundText() {
+  if (quiz()) return `Soal ${S.round} dari ${S.rounds}`;
   if (S.game === 'tebak') return `Kata ${S.round} dari ${S.rounds}`;
   return S.game === 'lanjut' ? `Ronde ${Math.ceil(S.round / 2)} dari ${S.rounds / 2}` : `Ronde ${S.round} dari ${S.rounds}`;
 }
+function showMask(el, mask) {
+  el.replaceChildren(...mask.split(' ').map((w) => { const s = document.createElement('span'); s.className = 'mask'; s.append(...[...w].map((c) => Object.assign(document.createElement('i'), { textContent: c === '_' ? '' : c, className: c === '-' ? 'dash' : '' }))); return s; }));
+  el.setAttribute('aria-label', `Kata dengan ${mask.replace(/[ -]/g, '').length} huruf`);
+}
 function showPrompt(el) {
   const p = S.prompt;
-  if (S.game === 'lanjut') el.textContent = !S.artist && S.artist !== 0 ? '' : S.round === 1 ? 'Gambar bebas' : iDraw() ? 'Giliranmu, lanjutkan!' : `Giliran ${who(S.artist)}`;
+  if (quiz()) el.textContent = S.phase === 'countdown' ? 'Pintunya mau bertanya' : S.phase === 'draw' ? scoreText() : p?.q ?? '';
+  else if (S.game === 'lanjut') el.textContent = !S.artist && S.artist !== 0 ? '' : S.round === 1 ? 'Gambar bebas' : iDraw() ? 'Giliranmu, lanjutkan!' : `Giliran ${who(S.artist)}`;
   else if (p?.mask) {
-    el.replaceChildren(...p.mask.split(' ').map((w) => { const s = document.createElement('span'); s.className = 'mask'; s.append(...[...w].map((c) => Object.assign(document.createElement('i'), { textContent: c === '_' ? '' : c, className: c === '-' ? 'dash' : '' }))); return s; }));
-    el.setAttribute('aria-label', `Kata dengan ${p.mask.replace(/[ -]/g, '').length} huruf`);
+    showMask(el, p.mask);
     return;
   } else el.textContent = p?.text ?? (S.game === 'tebak' ? 'Siap-siap menebak' : '');
   el.removeAttribute('aria-label');
 }
 function byText() {
+  if (quiz()) return 'Soalnya muncul bersamaan. Siapa cepat, dia dapat.';
   if (S.game === 'tebak') return iDraw() ? 'Kamu yang menggambar. Jangan ditulis, ya.' : `${who(S.artist)} yang menggambar.`;
   if (S.game === 'lanjut') return iDraw() ? 'Kamu yang mulai. Gambar apa saja.' : `${who(S.artist)} yang mulai.`;
   return S.prompt?.by ? `Titipan rahasia dari ${S.prompt.by}` : '';
@@ -448,6 +456,7 @@ $('#guessForm').onsubmit = (e) => {
 };
 $('#giveUp').onclick = () => {
   const b = $('#giveUp');
+  if (quiz()) { net.send({ t: 'giveup' }); return; }
   if (b.classList.contains('armed')) { disarmGiveUp(); net.send({ t: 'giveup' }); return; }
   b.classList.add('armed'); b.textContent = 'Yakin?';
   disarmGiveUp.t = setTimeout(disarmGiveUp, 2500);
@@ -464,7 +473,59 @@ addEventListener('keydown', (e) => {
   showTools();
 });
 
+// ---------- Pintu Ngeles ----------
+const KEJEBAK = ['Kejebak! Itu jawaban orang waras.', 'Masuk perangkap! Pintunya senang sekali.', 'Kejebak! Terlalu masuk akal.'];
+const door = (mood) => Object.assign(document.createElement('div'), { className: 'door ' + mood, innerHTML: pintu(mood) });
+const span = (className, textContent) => Object.assign(document.createElement('span'), { className, textContent });
+function showRiddle() {
+  const p = S.prompt, last = S.guesses.at(-1), me = S.done[S.you], they = S.done[1 - S.you], name = who(1 - S.you);
+  $('.draw').className = 'draw ngeles';
+  if (!p?.mask) return;
+  const mood = { jebak: 'ngakak', hampir: 'panik' }[last?.v] ?? 'tanya', beat = `${key()}:${S.guesses.length}`;
+  if ($('#door').dataset.beat !== beat) { $('#door').dataset.beat = beat; $('#door').replaceChildren(door(mood)); }
+  $('#question').textContent = p.q;
+  showMask($('#tiles'), p.mask);
+  $('#taunt').textContent = !last ? 'Jawaban yang jelas biasanya jebakan.'
+    : last.by !== S.you ? { jebak: `${name} kejebak!`, hampir: `${name} hampir benar. Cepat!` }[last.v] ?? `${name} salah.`
+      : last.v === 'jebak' ? KEJEBAK[S.guesses.length % KEJEBAK.length] : last.v === 'hampir' ? 'Hampir! Pintunya mulai keringatan.' : 'Bukan itu.';
+  $('#feed').replaceChildren(...S.guesses.map((g) => span(g.v, `${g.by === S.you ? 'Kamu' : who(g.by)}: ${g.text ?? (g.v === 'jebak' ? 'kejebak!' : 'hampir!')}`)));
+  $('#feed').scrollTo($('#feed').scrollWidth, $('#feed').scrollHeight);
+  $('#giveUp').textContent = me ? 'Batal nyerah' : they ? 'Nyerah juga' : 'Nyerah';
+  $('#giveUp').classList.toggle('armed', me);
+  if (they && showRiddle.told !== key()) { showRiddle.told = key(); flash(`${name} mau menyerah. Soal dibuka kalau kamu juga menyerah.`); }
+}
+/** Jebakannya dicoret dulu, lalu jawaban benar dan alasannya muncul. */
+function answerEl(p) {
+  const el = document.createElement('div'), right = document.createElement('p'), why = Object.assign(document.createElement('p'), { className: 'why', textContent: p.why });
+  const trap = Object.assign(document.createElement('p'), { className: 'trap' }), s = document.createElement('s');
+  s.textContent = p.trap; trap.append('Bukan ', s);
+  right.className = 'kata'; right.setAttribute('aria-label', 'Jawabannya ' + p.text);
+  right.append(...[...p.text].map((c, i) => { const t = span('', c); t.style.setProperty('--i', i); t.setAttribute('aria-hidden', 'true'); return t; }));
+  el.className = 'card answer';
+  el.append(trap, right, why);
+  return el;
+}
+function riddleVerdict() {
+  const r = S.results[S.round], fell = [0, 1].filter((s) => r.trapped?.[s]).map(who);
+  return (r.by === null ? 'Tidak ada yang bisa jawab. Pintunya menang.' : `${who(r.by)} menjawab dalam ${r.sec} detik dan dapat ${r.points[r.by]} poin.`)
+    + (fell.length ? ` ${fell.join(' dan ')} sempat kejebak.` : '') + ` Skor: ${scoreText()}.`;
+}
+/** Semua soal di layar akhir, dan siapa yang paling sering terjebak. */
+function riddleCards() {
+  return S.prompts.map((p, i) => {
+    const el = document.createElement('article'), h = document.createElement('h3'), r = S.results[i + 1];
+    h.textContent = p.q;
+    el.append(h, answerEl(p), Object.assign(document.createElement('p'), { className: 'verdict', textContent: r?.by == null ? 'Tidak terjawab' : `${who(r.by)}, ${r.points[r.by]} poin` }));
+    return el;
+  });
+}
+function trapText() {
+  const [a, b] = [0, 1].map((s) => Object.values(S.results).filter((r) => r.trapped?.[s]).length);
+  return a === b ? (a ? `Sama-sama kejebak ${a} kali.` : 'Tidak ada yang kejebak. Mencurigakan.') : `Paling sering kejebak: ${who(a > b ? 0 : 1)}, ${Math.max(a, b)} kali.`;
+}
+
 function showDraw() {
+  if (quiz()) return showRiddle();
   const role = iDraw() ? 'artist' : 'watcher';
   $('.draw').className = solo() ? `draw solo ${S.game} ${role}` : 'draw';
   if (solo()) {
@@ -516,18 +577,21 @@ const order = (round) => (solo() ? [0, 1].filter((s) => draws[round]?.[s]) : [S.
 function paintReveal() { $('#revealPair').classList.toggle('one', solo()); $('#revealPair').replaceChildren(...order(S.round).map((s) => paperEl(S.round, s))); }
 const scoreText = () => `${who(0)} ${S.score[0]}, ${who(1)} ${S.score[1]}`;
 function verdictText() {
+  if (quiz()) return riddleVerdict();
   if (S.game !== 'tebak') return '';
   const r = S.results[S.round];
   return (r ? `${who(r.by)} menebak dalam ${r.sec} detik dan dapat ${r.points[r.by]} poin. ${who(1 - r.by)} dapat ${r.points[1 - r.by]}.` : 'Tidak tertebak, jadi belum ada poin.') + ` Skor: ${scoreText()}.`;
 }
 function showReveal(changed) {
+  $('.reveal').classList.toggle('ngeles', quiz());
+  if (changed && quiz()) $('#answer').replaceChildren(door(S.results[S.round].by === null ? 'ngakak' : 'panik'), answerEl(S.prompt));
   if (changed || S.stickers[S.round]) paintReveal();
   $('#verdict').textContent = verdictText();
   const left = 10 - (S.stickers[S.round] ?? []).filter((s) => s.by === S.you).length, waiting = S.ready[S.you];
   $('#stickHint').textContent = left ? `Tempel reaksi di gambar ${who(solo() ? S.artist : 1 - S.you)}` : 'Stikermu habis untuk ronde ini.';
   for (const b of $('#stickers').children) b.disabled = !left;
   $('#next').disabled = waiting;
-  $('#next').textContent = waiting ? `Menunggu ${who(1 - S.you)}…` : S.round < S.rounds ? (S.game === 'tebak' ? 'Kata berikutnya' : 'Ronde berikutnya') : 'Lihat semua hasil';
+  $('#next').textContent = waiting ? `Menunggu ${who(1 - S.you)}…` : S.round < S.rounds ? (quiz() ? 'Soal berikutnya' : S.game === 'tebak' ? 'Kata berikutnya' : 'Ronde berikutnya') : 'Lihat semua hasil';
 }
 document.fonts.load('900 40px Grandstander').finally(() => {
   $('#stickers').replaceChildren(...STICKERS.map((s, k) => {
@@ -558,7 +622,9 @@ function article(title, papers, className, onSave) {
 function paintAlbum() {
   const [a, b] = S.score;
   $('#finalTitle').textContent = S.game === 'gambar' ? 'Tiga ronde, dua korban' : S.game === 'lanjut' ? 'Karya kalian berdua' : a === b ? 'Seri!' : `${who(a > b ? 0 : 1)} menang!`;
-  $('#finalScore').textContent = S.game === 'tebak' ? scoreText() : '';
+  $('#finalScore').textContent = S.game === 'tebak' ? scoreText() : quiz() ? `${scoreText()}. ${trapText()}` : '';
+  $('#saveAll').hidden = quiz(); $('#album').classList.toggle('ngeles', quiz());
+  if (quiz()) return $('#album').replaceChildren(...riddleCards());
   $('#saveAll').textContent = S.game === 'gambar' ? 'Unduh semua ronde' : S.game === 'tebak' ? 'Unduh semua gambar' : 'Unduh gambar';
   if (S.game === 'gambar') $('#album').replaceChildren(...S.prompts.map((p, i) => article(p.text, order(i + 1).map((s) => paperEl(i + 1, s)), 'pair', () => download([i + 1]))));
   else if (S.game === 'tebak') $('#album').replaceChildren(article('Semua kata', S.prompts.flatMap((p, i) => order(i + 1).map((s) => { const f = paperEl(i + 1, s); f.lastChild.textContent = `${p.text} (${who(s)})`; f.classList.toggle('missed', !S.results[i + 1]); return f; })), 'shots'));

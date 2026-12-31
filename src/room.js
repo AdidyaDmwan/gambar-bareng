@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { DIA, KONYOL } from './prompts.js';
 import { KATA, memuat, periksa } from './words.js';
+import { SOAL, kembar, urai } from './soal.js';
 import { PERMAINAN, permainan } from '../public/permainan.js';
 
 const ROUNDS = 3;
@@ -46,6 +47,7 @@ export class Room extends DurableObject {
         this.g.at ||= [null, null];
         // Room dari versi yang baru punya Gambar Bareng.
         if (!this.g.settings.tebak) Object.assign(this.g, { game: 'gambar', total: ROUNDS, score: [0, 0], results: {}, settings: { ...defaults(), gambar: this.g.settings } });
+        this.g.settings = { ...defaults(), ...this.g.settings }; // permainan yang datang belakangan
       }
       this.chat = (await ctx.storage.get('chat')) || [];
       if (this.g?.round) for (const s of [0, 1]) this.drawings[s] = await this.stored(this.g.round, s);
@@ -81,26 +83,35 @@ export class Room extends DurableObject {
 
   // ---------- giliran ----------
   // Tebak Gambar dan Lanjut Gambar memakai satu kertas: hanya satu pemain yang menggambar per giliran.
-  get solo() { return this.g.game !== 'gambar'; }
+  get solo() { return this.g.game === 'tebak' || this.g.game === 'lanjut'; }
+  /** Pintu Ngeles: tidak ada yang menggambar, keduanya menebak soal yang sama. */
+  get quiz() { return this.g.game === 'ngeles'; }
   get artist() { return this.solo && this.g.round ? (this.g.round + this.g.gid) % 2 : null; }
   /** Kursi yang gambarnya ada di ronde ini. */
-  get drawers() { return this.solo ? [this.artist] : [0, 1]; }
-  drawersOf(round) { return this.solo ? [(round + this.g.gid) % 2] : [0, 1]; }
+  get drawers() { return this.quiz ? [] : this.solo ? [this.artist] : [0, 1]; }
+  drawersOf(round) { return this.quiz ? [] : this.solo ? [(round + this.g.gid) % 2] : [0, 1]; }
 
   /** Prompt yang boleh dilihat kursi ini. Penebak hanya menerima garis kosong, tidak pernah katanya. */
   promptFor(slot) {
     const g = this.g, p = g.round ? g.prompts[g.round - 1] : null;
     if (!p) return null;
+    if (this.quiz) { // jawaban, jebakan, dan alasan baru dikirim setelah soalnya selesai
+      if (g.phase === 'reveal' || g.phase === 'final') return { q: p.q, trap: p.trap, text: p.text, why: p.why };
+      return g.phase === 'draw' ? { q: p.q, mask: this.masked(p.text) } : null;
+    }
     if (g.game !== 'tebak' || slot === this.artist || g.phase === 'reveal' || g.phase === 'final') return { text: p.text, by: p.by };
-    return { mask: g.phase === 'draw' ? [...p.text].map((c, i) => (!isLetter(c) || g.open.includes(i) ? c : '_')).join('') : '' };
+    return { mask: g.phase === 'draw' ? this.masked(p.text) : '' };
   }
+  masked(word) { return [...word].map((c, i) => (!isLetter(c) || this.g.open.includes(i) ? c : '_')).join(''); }
+  /** Di Pintu Ngeles, lawan hanya tahu ada yang terjebak atau hampir benar, tanpa tebakannya. */
+  guessesFor(slot) { return (this.g.guesses ?? []).map((x) => (this.quiz && this.g.phase === 'draw' && x.by !== slot && x.v !== 'salah' ? { by: x.by, v: x.v } : x)); }
 
   view(slot) {
     const g = this.g;
     return {
       t: 'state', v: this.env.VERSION?.id || 'lokal', now: Date.now(), you: slot, code: g.code, phase: g.phase, at: g.at, game: g.game, artist: this.artist, settings: g.settings[g.game], rounds: g.total, gid: g.gid, round: g.round,
-      prompt: this.promptFor(slot), prompts: g.phase === 'final' ? g.prompts.map(({ text, by }) => ({ text, by })) : null,
-      guesses: g.guesses ?? [], swapped: !!g.swapped, score: g.score, results: g.results,
+      prompt: this.promptFor(slot), prompts: g.phase === 'final' ? g.prompts.map(({ alt, ...p }) => p) : null,
+      guesses: this.guessesFor(slot), swapped: !!g.swapped, score: g.score, results: g.results,
       endsAt: g.endsAt, done: g.done, ready: g.ready, stickers: g.stickers,
       players: g.players.map((p, s) => p && { name: p.name, online: this.online(s), secrets: g.secrets[s].length }),
       mySecrets: g.secrets[slot],
@@ -162,13 +173,32 @@ export class Room extends DurableObject {
         g.score = g.score.map((n, s) => n + points[s]);
         return this.endRound();
       }
+    } else if (g.phase === 'draw' && this.quiz) {
+      if (m.t === 'giveup') {
+        g.done[slot] = !g.done[slot];
+        if ([0, 1].every((s) => g.done[s] || !this.online(s))) return this.endRound();
+      } else {
+        const guess = m.t === 'guess' ? text(m.text, 40) : '';
+        if (!guess || Date.now() > g.endsAt + GRACE) return;
+        const p = g.prompts[g.round - 1], right = periksa(guess, [p.text]);
+        const v = right !== 'benar' && periksa(guess, [p.trap]) === 'benar' ? 'jebak' : right;
+        g.guesses = [...g.guesses, { by: slot, text: guess, v }].slice(-40);
+        if (v === 'jebak') g.trapped[slot] = true;
+        if (v === 'benar') {
+          const dur = g.settings.ngeles.dur * 1000, left = Math.max(0, g.endsAt - Date.now()), points = [0, 0];
+          points[slot] = 5 + Math.round((5 * left) / dur);
+          g.results[g.round] = { by: slot, points, sec: Math.max(1, Math.round((dur - left) / 1000)) };
+          g.score = g.score.map((n, s) => n + points[s]);
+          return this.endRound();
+        }
+      }
     } else if (g.phase === 'draw' && g.game === 'lanjut') {
       if (m.t === 'done' && slot === this.artist) return this.endRound();
       return;
     } else if (g.phase === 'draw' && m.t === 'done') {
       g.done[slot] = !!m.v;
       if (g.done[0] && g.done[1]) return this.endRound();
-    } else if (g.phase === 'reveal' && m.t === 'stick') {
+    } else if (g.phase === 'reveal' && m.t === 'stick' && !this.quiz) {
       const list = (g.stickers[g.round] ||= []);
       if (list.filter((s) => s.by === slot).length >= 10) return;
       list.push({ by: slot, on: this.solo ? this.artist : other, k: int(m.k, 0, STICKERS - 1), x: int(m.x, 80, 920), y: int(m.y, 80, 920), r: int(m.r, -30, 30) });
@@ -208,9 +238,10 @@ export class Room extends DurableObject {
   async addText(slot, m) {
     const id = text(m.id, 40), body = text(m.text, 300);
     if (!id || !body) return;
-    if (this.guarding(slot)) {
+    // Di Pintu Ngeles belum ada yang tahu jawabannya. Jawaban yang benar masuk lewat kolom tebakan, bukan obrolan.
+    if (this.guarding(slot) || (this.quiz && this.g.phase === 'draw')) {
       const p = this.g.prompts[this.g.round - 1];
-      if (memuat(body, [p.text, ...p.alt])) return this.send(slot, { t: 'chatno', id });
+      if (memuat(body, [p.text, ...(p.alt ?? [])])) return this.send(slot, { t: 'chatno', id });
     }
     return this.addChat({ id, by: slot, text: body });
   }
@@ -310,7 +341,7 @@ export class Room extends DurableObject {
       // Lanjut Gambar: kertasnya adalah gabungan semua giliran sebelumnya.
       if (g.game === 'lanjut') for (let r = 1; r < g.round; r++) for (const s of this.drawersOf(r)) this.sendDrawing(slot, s, r, await this.stored(r, s), true);
       this.sendDrawing(slot, this.artist);
-    } else if (g.round) {
+    } else if (g.round && !this.quiz) {
       this.sendDrawing(slot, slot);
       if (!this.hidden()) this.sendDrawing(slot, 1 - slot);
     }
@@ -324,6 +355,7 @@ export class Room extends DurableObject {
     this.live[had.slot] = null;
     // Yang tersisa tidak perlu menunggu orang yang sudah pergi.
     if (this.g.phase === 'reveal' && this.online(1 - had.slot) && this.g.ready[1 - had.slot]) return this.next();
+    if (this.g.phase === 'draw' && this.quiz && this.online(1 - had.slot) && this.g.done[1 - had.slot]) return this.endRound();
     this.broadcast();
   }
   webSocketError(ws) { return this.webSocketClose(ws); }
@@ -343,6 +375,13 @@ export class Room extends DurableObject {
     const [text, ...alt] = this.fresh(cat === 'campur' ? Object.values(KATA).flat() : KATA[cat]).split('|');
     return { text, alt };
   }
+  riddle() { return urai(this.fresh(SOAL)); }
+  /** Huruf yang terbuka sejak awal cocok untuk jebakan maupun jawaban benar. Minimal setengah kata tetap tertutup. */
+  firstLetters() {
+    if (!this.quiz) return [];
+    const p = this.g.prompts[this.g.round - 1];
+    return shuffle(kembar(p)).slice(0, p.text.length - Math.max(2, Math.floor(p.text.length / 2)));
+  }
   /** Prompt Gambar Bareng: titipan pemain dulu, sisanya dari daftar. */
   sharedPrompts() {
     const g = this.g;
@@ -361,8 +400,8 @@ export class Room extends DurableObject {
     const g = this.g, set = g.settings[g.game];
     this.reset('setup');
     g.gid++; // ikut menentukan siapa yang menggambar duluan, jadi bergantian setiap main
-    g.total = { gambar: ROUNDS, tebak: set.words, lanjut: set.rounds * 2 }[g.game];
-    g.prompts = g.game === 'gambar' ? this.sharedPrompts() : g.game === 'tebak' ? Array.from({ length: g.total }, () => this.word()) : [];
+    g.total = { gambar: ROUNDS, tebak: set.words, lanjut: set.rounds * 2, ngeles: set.words }[g.game];
+    g.prompts = g.game === 'gambar' ? this.sharedPrompts() : g.game === 'tebak' ? Array.from({ length: g.total }, () => this.word()) : this.quiz ? Array.from({ length: g.total }, () => this.riddle()) : [];
     return this.next();
   }
 
@@ -377,7 +416,8 @@ export class Room extends DurableObject {
       return;
     }
     g.round++;
-    Object.assign(g, { phase: 'countdown', done: [false, false], ready: [false, false], guesses: [], open: [], swapped: false, endsAt: Date.now() + (g.game === 'lanjut' && g.round > 1 ? HANDOFF : COUNTDOWN) });
+    Object.assign(g, { phase: 'countdown', done: [false, false], ready: [false, false], guesses: [], trapped: [false, false], open: this.firstLetters(), swapped: false, endsAt: Date.now() + (g.game === 'lanjut' && g.round > 1 ? HANDOFF : COUNTDOWN) });
+    g.given = g.open.length; // huruf bantuan dihitung setelah ini
     this.drawings = [[], []];
     this.live = [null, null];
     for (const s of [0, 1]) this.saveDrawing(s);
@@ -393,6 +433,7 @@ export class Room extends DurableObject {
       for (const to of [0, 1]) this.sendDrawing(to, this.artist, g.round, this.drawings[this.artist], true);
       return this.next();
     }
+    if (this.quiz) { g.results[g.round] ||= { by: null, points: [0, 0] }; g.results[g.round].trapped = g.trapped; }
     g.phase = 'reveal';
     g.endsAt = 0;
     await this.save();
@@ -401,18 +442,18 @@ export class Room extends DurableObject {
     for (const to of [0, 1]) for (const of of this.drawers) this.sendDrawing(to, of);
   }
 
-  /** Tebak Gambar: huruf bantuan dibuka saat waktunya tinggal setengah, lalu seperempat. */
+  /** Tebak Gambar dan Pintu Ngeles: huruf bantuan dibuka saat waktunya tinggal setengah, lalu seperempat. */
   hintTimes() {
-    const g = this.g, dur = g.settings.tebak.dur * 1000, letters = [...g.prompts[g.round - 1].text].filter(isLetter).length;
+    const g = this.g, dur = g.settings[g.game].dur * 1000, letters = [...g.prompts[g.round - 1].text].filter(isLetter).length;
     return [0.5, 0.25].slice(0, letters < 3 ? 0 : letters < 6 ? 1 : 2).map((k) => g.endsAt - k * dur);
   }
   nextDrawAlarm() {
-    const g = this.g, hint = g.game === 'tebak' ? this.hintTimes()[g.open.length] : null;
+    const g = this.g, hint = g.game === 'tebak' || this.quiz ? this.hintTimes()[g.open.length - (g.given ?? 0)] : null;
     return this.ctx.storage.setAlarm(hint ?? g.endsAt + GRACE);
   }
   openHints(now) {
     const g = this.g, word = g.prompts[g.round - 1].text;
-    for (const t of this.hintTimes().slice(g.open.length)) {
+    for (const t of this.hintTimes().slice(g.open.length - (g.given ?? 0))) {
       if (now < t - 50) break;
       const closed = [...word].map((c, i) => i).filter((i) => isLetter(word[i]) && !g.open.includes(i));
       g.open.push(g.open.length ? shuffle(closed)[0] : closed[0]);
@@ -432,7 +473,7 @@ export class Room extends DurableObject {
     }
     if (g.phase === 'draw') {
       if (now < g.endsAt) {
-        if (g.game === 'tebak') { this.openHints(now); await this.save(); this.broadcast(); }
+        if (g.game === 'tebak' || this.quiz) { this.openHints(now); await this.save(); this.broadcast(); }
         return this.nextDrawAlarm();
       }
       return this.endRound();

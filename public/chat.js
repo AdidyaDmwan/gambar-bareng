@@ -88,7 +88,7 @@ export class Chat {
     const w = this.waiting.find((x) => x.id === id);
     this.waiting = this.waiting.filter((x) => x.id !== id);
     if (w && !$('#chatText').value) $('#chatText').value = w.text;
-    this.note('Itu kata rahasianya! Pesanmu tidak dikirim.');
+    this.note(this.app.state()?.game === 'ngeles' ? 'Itu jawabannya! Tulis di kolom tebakan, bukan di sini.' : 'Itu kata rahasianya! Pesanmu tidak dikirim.');
     this.render();
   }
   toast(m) {

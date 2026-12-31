@@ -99,7 +99,29 @@ export function sampulLanjut() {
   ${crayon('M208 134h66q44 8 58 38-14 30-58 38h-66M274 134l-22-30h-28l14 30M274 210l-22 14', '#e8432e', 9)}<circle cx="282" cy="171" r="14" fill="#7fd0d8" ${line}/>${crayon('M346 92l10-14M364 108l16-6M330 78l2-14', '#ffc93c', 8)}
   ${pencil(140, 120, -28, '#7fd0d8')}${pencil(262, 128, 26, '#ffc93c')}</svg>`;
 }
-export const SAMPUL = { gambar: sampul, tebak: sampulTebak, lanjut: sampulLanjut };
+/** Pintu Ngeles: pintu ungu miring yang selalu punya alasan. mood: tanya | ngakak | panik */
+export function pintu(mood = 'tanya') {
+  const wood = '#7b4bb3', dark = '#56318a', brow = (d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`;
+  const face = {
+    tanya: `${eye(72, 84, 22, 5, 4, 7)}${eye(128, 80, 26, -3, 5, 8)}${brow('M48 58q20-12 42 2M106 44q26-12 46 8')}<path d="M62 162h70l-4 20H68Z" fill="${mouth}" ${line}/><path d="M56 154q42-9 84 2" fill="none" ${line}/>`,
+    ngakak: `<path d="M50 92q22-34 44 0M106 90q24-36 48 0" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M40 104c-10 14-10 24 0 24s10-10 0-24ZM164 102c-10 14-10 24 0 24s10-10 0-24Z" fill="#7fd0d8" stroke="${INK}" stroke-width="5"/><path d="M46 142q54-12 108-2-4 62-54 62-46 0-54-60Z" fill="${mouth}" ${line}/><path d="M72 188q26-20 56-2-26 20-56 2Z" fill="#ef7a6d"/><path d="M70 141v13h18v-15M108 138v15h18v-14" fill="#fff" stroke="${INK}" stroke-width="4"/>`,
+    panik: `${eye(68, 82, 29, 3, 3, 5)}${eye(134, 78, 33, -3, 3, 5)}<path d="M58 168q10-12 20 0t20 0 20 0 22-4" fill="none" ${line}/><path d="M166 118c-9 13-9 22 0 22s9-9 0-22Z" fill="#7fd0d8" stroke="${INK}" stroke-width="5"/>`,
+  }[mood];
+  return `<svg class="art pintu" viewBox="0 0 200 240" aria-hidden="true">
+  <path d="M8 234L20 30Q98-8 182 24l12 210Z" fill="#ffc93c" ${line}/><path d="M26 232L36 42q64-26 130-2l10 192Z" fill="${wood}" ${line}/>
+  <path d="M66 36l-6 194M134 32l6 198" stroke="${dark}" stroke-width="5"/><path d="M44 212h112l2 14H42Z" fill="${dark}"/>
+  ${face}<circle cx="104" cy="122" r="14" fill="#a8d94a" ${line}/><path d="M99 117q4-4 8-1" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+/** Sampul Pintu Ngeles: huruf bolong, dan pintu yang menertawakan jawaban masuk akal. */
+export function sampulNgeles() {
+  const tile = (x, y, r, c, ch) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-27-29h54v60h-54Z" fill="${INK}"/><path d="M-30-34h54v60h-54Z" fill="${c}" ${line}/>${ch}</g>`;
+  const A = `<path d="M-17 14L-3-22 11 14M-12 2H6" fill="none" ${line}/>`, U = `<path d="M-15-20v20q0 14 12 14T9 0v-20" fill="none" ${line}/>`, q = `<path d="M-14-10c0-16 22-16 22 0 0 9-11 8-11 15" fill="none" ${line}/><circle cx="-3" cy="15" r="4" fill="${INK}"/>`;
+  return `<svg class="art sampul" viewBox="0 0 420 290" aria-hidden="true"><path d="M14 276h392" ${line}/>
+  <svg x="20" y="24" width="210" height="252" viewBox="0 0 200 240">${pintu('ngakak')}</svg>
+  <path d="M252 34h140q14 0 14 14v52q0 14-14 14H272l-32 22 8-30q-10-3-10-12V48q0-14 14-14Z" fill="#fff" ${line}/><path d="M276 62l24 24M300 62l-24 24M324 74h52" fill="none" stroke="#e8432e" stroke-width="10" stroke-linecap="round"/>
+  ${tile(268, 190, -6, '#ffc93c', q)}${tile(326, 182, 4, '#a8d94a', A)}${tile(384, 192, -3, '#ffc93c', q)}${tile(298, 254, 3, '#a8d94a', U)}${tile(358, 252, -5, '#ffc93c', q)}</svg>`;
+}
+export const SAMPUL = { gambar: sampul, tebak: sampulTebak, lanjut: sampulLanjut, ngeles: sampulNgeles };
 
 export const PAIR = [kakek, nenek];
 

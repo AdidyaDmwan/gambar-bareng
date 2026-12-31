@@ -23,6 +23,16 @@ export const PERMAINAN = [
     ],
   },
   {
+    id: 'ngeles', name: 'Pintu Ngeles', about: 'Teka-teki jebakan, rebutan menjawab duluan',
+    title: 'Jawabanmu masuk akal? Berarti salah.', hint: 'Pintu ini punya alasan untuk semuanya. Kalian berebut menebak jawaban ngawurnya.',
+    rules: 'Kalian dapat soal yang sama. Yang pertama benar dapat 5 sampai 10 poin. Hati-hati, jawaban yang paling masuk akal biasanya jebakan.',
+    start: 'Ketuk pintunya',
+    options: [
+      { key: 'words', legend: 'Jumlah soal', values: [[5, '5'], [8, '8'], [12, '12']], def: 8 },
+      { key: 'dur', legend: 'Waktu per soal', values: [[45, '45 detik'], [60, '1 menit'], [90, '1,5 menit']], def: 60 },
+    ],
+  },
+  {
     id: 'gambar', name: 'Gambar Bareng', about: 'Prompt sama, dua kertas, tiga ronde',
     title: 'Satu prompt, dua gambar', hint: 'Gambar di waktu yang sama, lalu lihat siapa yang paling ngawur.',
     rules: '', start: 'Mulai menggambar',

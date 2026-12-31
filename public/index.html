@@ -56,6 +56,7 @@
       <div class="prompt"><span data-round></span><b data-prompt></b></div>
       <div class="timer"><div data-art="cicak"></div><div class="tail"><i id="tail"></i></div><b id="clock" role="timer"></b><button class="chatopen" data-chat aria-label="Buka obrolan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 5v-5H4ZM8 9h8M8 12h5"/></svg><i class="unread" hidden></i></button></div>
     </header>
+    <div class="riddle"><div id="door"></div><p id="question"></p><div id="tiles"></div><p id="taunt" role="status"></p></div>
     <figure class="paper mine"><canvas id="mine" aria-label="Kertas gambar"></canvas><div class="handoff" id="handoff" hidden><p id="handText"></p><b id="handCount"></b></div><figcaption data-name="me"></figcaption></figure>
     <figure class="paper theirs" id="theirs"><canvas id="peer" aria-label="Kanvas lawan main"></canvas><div class="cover" id="cover"></div><figcaption data-name="peer"></figcaption></figure>
     <div class="feed" id="feed" aria-live="polite" aria-label="Tebakan"></div>
@@ -80,6 +81,7 @@
   <section class="reveal" data-on="reveal">
     <h2><span data-round></span><b data-prompt></b></h2><p class="verdict" id="verdict"></p>
     <div class="peek left" data-char="0:kaget"></div><div class="peek right" data-char="1:kaget"></div>
+    <div id="answer"></div>
     <div class="pair" id="revealPair"></div>
     <div class="card reactions"><div class="lizard" data-art="kadal:kaget"></div><p id="stickHint"></p><div id="stickers"></div></div>
     <div class="row center"><button class="btn yellow" id="save">Unduh gambar</button><button class="btn red" id="next"></button></div>
