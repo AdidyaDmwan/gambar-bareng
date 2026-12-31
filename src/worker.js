@@ -5,6 +5,7 @@ export { Room } from './room.js';
 // File yang boleh dimuat sebelum masuk, karena dipakai halaman kata sandi.
 const OPEN_FILES = new Set(['/style.css', '/art.js', '/login.js', '/robots.txt', '/icon.svg', '/luar.svg', '/fonts/grandstander-latin-wght-normal.woff2']);
 const ROOM = /^[A-Z]{4}$/;
+const MAX_VOICE = 1_200_000;
 
 export default {
   async fetch(request, env) {
@@ -36,9 +37,27 @@ async function route(request, env) {
     if (request.headers.get('Origin') !== url.origin) return new Response('Asal tidak dikenal.', { status: 403 });
     return env.ROOM.get(env.ROOM.idFromName(ws[1])).fetch(request);
   }
+  const vn = /^\/api\/suara\/([A-Z]{4})\/([\w-]{8,40})$/.exec(path);
+  if (vn) return voice(request, env.ROOM.get(env.ROOM.idFromName(vn[1])), vn[2], url);
   if (path === '/login.html') return Response.redirect(url.origin + '/', 302);
   if (path === '/') return page(env, url, '/', 200);
   return asset(env, url, path, request);
+}
+
+/** Voice note: POST menyimpan rekaman, GET mengambilnya. */
+async function voice(request, room, id, url) {
+  if (request.method === 'GET') {
+    const v = await room.voice(id);
+    return v ? new Response(v.data, { headers: { 'Content-Type': v.type, 'Cache-Control': 'no-store' } }) : new Response('Tidak ada.', { status: 404 });
+  }
+  if (request.method !== 'POST') return new Response('Tidak bisa.', { status: 405 });
+  if (request.headers.get('Origin') !== url.origin) return new Response('Asal tidak dikenal.', { status: 403 });
+  const type = /^audio\/(webm|mp4|ogg)/.exec(request.headers.get('Content-Type') || '')?.[0];
+  if (!type) return new Response('Bukan rekaman suara.', { status: 415 });
+  if (!(+request.headers.get('Content-Length') <= MAX_VOICE)) return new Response('Terlalu besar.', { status: 413 });
+  const data = await request.arrayBuffer();
+  if (!data.byteLength || data.byteLength > MAX_VOICE) return new Response('Ukurannya tidak sesuai.', { status: 413 });
+  return new Response(null, { status: await room.addVoice(request.headers.get('X-Pemain') || '', id, +request.headers.get('X-Detik'), type, data) });
 }
 
 const versionOf = (env) => env.VERSION?.id || 'lokal';
@@ -90,7 +109,7 @@ function harden(res) {
   out.headers.set('Referrer-Policy', 'no-referrer');
   out.headers.set('X-Content-Type-Options', 'nosniff');
   out.headers.set('Content-Security-Policy',
-    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   if (!out.headers.has('Cache-Control')) out.headers.set('Cache-Control', 'no-cache');
   return out;
 }

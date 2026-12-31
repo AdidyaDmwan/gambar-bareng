@@ -7,7 +7,7 @@ export const URL_ = process.env.URL || 'http://localhost:8787';
 export const OUT = fileURLToPath(new URL('./out/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
 export const sandi = process.env.SANDI || 'coba-lokal';
-export const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+export const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 export const errors = [];
 export const open = async (opt) => {
   const p = await (await browser.newContext({ acceptDownloads: true, ...opt })).newPage();

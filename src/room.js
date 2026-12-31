@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { DIA, KONYOL } from './prompts.js';
-import { KATA, periksa } from './words.js';
+import { KATA, memuat, periksa } from './words.js';
 import { PERMAINAN, permainan } from '../public/permainan.js';
 
 const ROUNDS = 3;
@@ -8,6 +8,7 @@ const COUNTDOWN = 5000, HANDOFF = 3000; // jeda sebelum ronde, dan sebelum gilir
 const GRACE = 800; // waktu tambahan supaya goresan terakhir sempat sampai
 const IDLE = 24 * 3600e3;
 const MAX_DRAWING = 1_400_000;
+const MAX_CHAT = 100, MAX_VOICES = 30; // yang lebih lama dihapus
 const COLORS = 12, SIZES = 4, STICKERS = 6;
 
 const int = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : lo);
@@ -46,6 +47,7 @@ export class Room extends DurableObject {
         // Room dari versi yang baru punya Gambar Bareng.
         if (!this.g.settings.tebak) Object.assign(this.g, { game: 'gambar', total: ROUNDS, score: [0, 0], results: {}, settings: { ...defaults(), gambar: this.g.settings } });
       }
+      this.chat = (await ctx.storage.get('chat')) || [];
       if (this.g?.round) for (const s of [0, 1]) this.drawings[s] = await this.stored(this.g.round, s);
     });
   }
@@ -121,6 +123,7 @@ export class Room extends DurableObject {
     if (slot !== 0 && slot !== 1) return;
     const g = this.g, other = 1 - slot;
 
+    if (m.t === 'chat') return this.addText(slot, m);
     if (m.t === 'face') return this.setFace(slot, m.img);
     if (g.phase === 'draw' && this.drawers.includes(slot) && this.drawMessage(m, slot, other)) return;
 
@@ -199,6 +202,40 @@ export class Room extends DurableObject {
   }
   async faces() { return Promise.all([0, 1].map(async (s) => (await this.ctx.storage.get('face:' + s)) ?? null)); }
 
+  // ---------- obrolan ----------
+  /** Selama kata rahasia belum selesai, penggambar tidak boleh membocorkannya. */
+  guarding(slot) { return this.g.game === 'tebak' && slot === this.artist && (this.g.phase === 'countdown' || this.g.phase === 'draw'); }
+  async addText(slot, m) {
+    const id = text(m.id, 40), body = text(m.text, 300);
+    if (!id || !body) return;
+    if (this.guarding(slot)) {
+      const p = this.g.prompts[this.g.round - 1];
+      if (memuat(body, [p.text, ...p.alt])) return this.send(slot, { t: 'chatno', id });
+    }
+    return this.addChat({ id, by: slot, text: body });
+  }
+  async addChat(c) {
+    const twin = this.chat.find((x) => x.id === c.id); // dikirim ulang setelah sambungan putus
+    if (twin) return this.send(c.by, { t: 'chat', m: twin });
+    c.at = Math.max(Date.now(), (this.chat.at(-1)?.at ?? 0) + 1);
+    this.chat.push(c);
+    const voices = this.chat.filter((x) => x.sec), old = new Set([...this.chat.slice(0, -MAX_CHAT), ...voices.slice(0, -MAX_VOICES)]);
+    this.chat = this.chat.filter((x) => !old.has(x));
+    for (const s of [0, 1]) this.send(s, { t: 'chat', m: c });
+    for (const x of old) if (x.sec) await this.ctx.storage.delete('vn:' + x.id);
+    await this.ctx.storage.put('chat', this.chat);
+  }
+  /** Voice note datang lewat HTTP, supaya kiriman besar tidak menahan goresan live. Mengembalikan kode status HTTP. */
+  async addVoice(pid, id, sec, type, data) {
+    const slot = this.g ? this.g.players.findIndex((p) => p && p.pid === pid) : -1;
+    if (slot < 0) return 404;
+    if (this.guarding(slot)) return 409; // isinya tidak bisa diperiksa, jadi menunggu katanya selesai
+    if (!this.chat.some((x) => x.id === id)) await this.ctx.storage.put('vn:' + id, { type, data });
+    await this.addChat({ id, by: slot, sec: int(sec, 1, 60) });
+    return 200;
+  }
+  async voice(id) { return (await this.ctx.storage.get('vn:' + id)) ?? null; }
+
   /** Goresan live. Mengembalikan true kalau pesannya sudah ditangani. */
   drawMessage(m, slot, other) {
     const list = this.drawings[slot];
@@ -264,6 +301,7 @@ export class Room extends DurableObject {
     this.tryEnter();
     await this.save();
     this.broadcast();
+    this.send(slot, { t: 'chats', list: this.chat });
     const faces = await this.faces();
     for (const s of [0, 1]) this.send(s, { t: 'faces', faces, fresh: s === slot });
     if (g.phase === 'final') {
@@ -402,5 +440,6 @@ export class Room extends DurableObject {
     if (this.ctx.getWebSockets().length) return this.ctx.storage.setAlarm(now + IDLE);
     await this.ctx.storage.deleteAll();
     this.g = null;
+    this.chat = [];
   }
 }

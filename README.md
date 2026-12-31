@@ -4,6 +4,8 @@ Tempat main jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, k
 
 Satu orang membuka rumah dan membagikan kode 4 huruf. Di lobi, satu orang memilih permainan dan yang lain menekan "Ikut main". Setelah selesai main, keduanya bisa kembali ke lobi tanpa kode baru.
 
+Selama berada di rumah yang sama, tombol obrolan membuka chat teks dan voice note (maksimal 1 menit) di semua permainan.
+
 Permainan yang sudah ada:
 
 - **Tebak Gambar**: satu pemain menggambar kata rahasia, yang lain mengetik tebakan, lalu gantian. Kata rahasia tidak pernah dikirim ke browser penebak sebelum gilirannya selesai.
@@ -36,7 +38,7 @@ npm run dev
 
 Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendirian, buka jendela kedua dalam mode samaran.
 
-`npm test` memainkan empat permainan sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
+`npm test` memainkan lima permainan sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
 
 ## Isi folder
 
@@ -47,8 +49,11 @@ Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendiri
 - `src/worker.js`, `src/auth.js`: kunci kata sandi dan alamat halaman
 - `public/art.js`: karakter dan stiker
 - `public/board.js`: kanvas, kuas, ember warna, dan undo
+- `public/chat.js`: chat dan voice note
 - `public/app.js`, `public/style.css`: tampilan
 
 Lewat tombol profil di lobi, setiap pemain bisa memakai gambar dari perangkatnya sebagai karakter. Gambar itu tersimpan di browser pemain dan di room, tidak pernah di repo ini.
 
-Server menyimpan gambar sementara dan menghapusnya setelah room tidak dipakai sekitar 24 jam. Font Grandstander memakai lisensi OFL (`public/fonts/OFL.txt`).
+Di Tebak Gambar, pesan penggambar yang memuat kata rahasia ditolak server. Voice note penggambar menunggu di browsernya dan baru terkirim setelah kata itu selesai, karena isi suara tidak bisa diperiksa.
+
+Room menyimpan 100 pesan dan 30 voice note terakhir. Server menyimpan gambar dan obrolan sementara, lalu menghapusnya setelah room tidak dipakai sekitar 24 jam. Font Grandstander memakai lisensi OFL (`public/fonts/OFL.txt`).

@@ -2,6 +2,7 @@ import { Board, COLORS, COLOR_NAMES, SIZE, WIDTHS, render } from './board.js';
 import { INK, PAIR, SAMPUL, STICKERS, cicak, drawSticker, kadal, kakek, nenek, svgImage } from './art.js';
 import { PERMAINAN, permainan } from './permainan.js';
 import { Net } from './net.js';
+import { Chat } from './chat.js';
 import { VERSI } from './versi.js';
 
 const $ = (s) => document.querySelector(s);
@@ -79,6 +80,13 @@ $('#faceReset').onclick = () => { store.set('face', ''); saveFace(null); };
 /** Tanpa room, gambarnya cukup disimpan di perangkat ini dan dikirim saat masuk room. */
 function saveFace(img) { if (S) net.send({ t: 'face', img }); else { faces[0] = img; paintFaces(); } }
 
+// ---------- obrolan ----------
+const chat = new Chat({
+  store, pid, who, send: (m) => !!net?.send(m), state: () => S,
+  // Penggambar di Tebak Gambar baru boleh mengirim suara setelah katanya selesai.
+  guarding: () => S?.game === 'tebak' && S.artist === S.you && (S.phase === 'countdown' || S.phase === 'draw'),
+});
+
 // ---------- hiasan ----------
 for (const el of $$('[data-art]')) {
   const [name, mood] = el.dataset.art.split(':');
@@ -151,6 +159,7 @@ function leave(reason = '') {
   const code = S?.code ?? net?.code;
   net?.close();
   net = null; S = null; gid = null;
+  chat.reset();
   store.set('room', '');
   history.replaceState(null, '', '/');
   banner('');
@@ -176,6 +185,9 @@ function receive(m) {
     case 'draw': onDrawing(m); break;
     case 'need': sendMine(); break;
     case 'busy': busy(); break;
+    case 'chats': chat.load(m.list); break;
+    case 'chat': chat.add(m.m); break;
+    case 'chatno': chat.refused(m.id); break;
     case 'faces':
       faces[0] = m.faces[0]; faces[1] = m.faces[1];
       paintFaces();
@@ -242,8 +254,9 @@ function onState(m) {
   $('[data-name=peer]').textContent = who(1 - m.you) + (m.players[1 - m.you]?.online ? '' : ' (terputus)');
   if (invite) flash(`${who(1 - m.you)} mengajakmu main ${permainan(m.at[1 - m.you]).name}.`);
   ({ lobby: showLobby, setup: showSetup, countdown: showDraw, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && laterAlbum() }[m.phase])?.();
-  if (changed && m.phase === 'draw' && m.game === 'tebak' && !iDraw()) { $('#guess').value = ''; if (matchMedia('(pointer: fine)').matches) $('#guess').focus(); }
+  if (changed && m.phase === 'draw' && m.game === 'tebak' && !iDraw()) { $('#guess').value = ''; if (matchMedia('(pointer: fine)').matches && !chat.busy()) $('#guess').focus(); }
   if (changed && m.phase !== 'draw') $('#guess').blur();
+  chat.update();
 }
 function roundText() {
   if (S.game === 'tebak') return `Kata ${S.round} dari ${S.rounds}`;
@@ -442,7 +455,7 @@ $('#giveUp').onclick = () => {
 function disarmGiveUp() { clearTimeout(disarmGiveUp.t); $('#giveUp').classList.remove('armed'); $('#giveUp').textContent = 'Menyerah'; }
 $('#theirs').onclick = () => $('#theirs').classList.toggle('big');
 addEventListener('keydown', (e) => {
-  if (S?.phase !== 'draw' || !iDraw() || e.altKey) return;
+  if (S?.phase !== 'draw' || !iDraw() || e.altKey || e.target.matches('input')) return;
   const k = e.key.toLowerCase();
   if (k === 'z') { e.preventDefault(); undo(); return; }
   if (e.ctrlKey || e.metaKey) return;

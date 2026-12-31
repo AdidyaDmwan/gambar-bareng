@@ -54,7 +54,7 @@
   <section class="draw" data-on="draw">
     <header class="top">
       <div class="prompt"><span data-round></span><b data-prompt></b></div>
-      <div class="timer" role="timer"><div data-art="cicak"></div><div class="tail"><i id="tail"></i></div><b id="clock"></b></div>
+      <div class="timer"><div data-art="cicak"></div><div class="tail"><i id="tail"></i></div><b id="clock" role="timer"></b><button class="chatopen" data-chat aria-label="Buka obrolan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 5v-5H4ZM8 9h8M8 12h5"/></svg><i class="unread" hidden></i></button></div>
     </header>
     <figure class="paper mine"><canvas id="mine" aria-label="Kertas gambar"></canvas><div class="handoff" id="handoff" hidden><p id="handText"></p><b id="handCount"></b></div><figcaption data-name="me"></figcaption></figure>
     <figure class="paper theirs" id="theirs"><canvas id="peer" aria-label="Kanvas lawan main"></canvas><div class="cover" id="cover"></div><figcaption data-name="peer"></figcaption></figure>
@@ -92,6 +92,20 @@
     <button class="link" data-lobby>Kembali ke lobi</button>
   </section>
 </main>
+
+<button class="chatopen float" data-chat aria-label="Buka obrolan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 5v-5H4ZM8 9h8M8 12h5"/></svg><i class="unread" hidden></i></button>
+<div role="status"><button class="chattoast" id="chatToast" hidden></button></div>
+<aside class="chat" id="chat" aria-label="Obrolan" hidden>
+  <header><h2>Obrolan</h2><button class="round" id="chatClose" aria-label="Tutup obrolan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
+  <div class="chatlog" id="chatLog" role="log" tabindex="0" aria-label="Pesan"></div>
+  <p class="chatnote" id="chatNote" role="status"></p>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatText" maxlength="300" aria-label="Pesanmu" placeholder="Tulis pesan" enterkeyhint="send">
+    <button class="round yellow" type="button" id="recStart" aria-label="Rekam voice note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v10H9ZM5 11c0 9 14 9 14 0M12 18v4"/></svg></button>
+    <button class="round red" id="chatSend" aria-label="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4 21 12 3 20l3-8ZM6 12h7"/></svg></button>
+  </form>
+  <div class="recbar" id="recBar" hidden><i></i><b id="recTime">0:00</b><button class="btn small" id="recCancel">Batal</button><button class="btn red small" id="recSend">Kirim</button></div>
+</aside>
 
 <dialog id="joinBox"><form class="card">
   <h2>Masuk dengan kode</h2>
