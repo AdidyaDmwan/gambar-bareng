@@ -69,6 +69,40 @@ Burung-burung itu terbang ke selatan untuk mencari ... baru. | musim | musuh | Y
 Dinosaurus tidak pernah kelihatan lagi karena sudah... | punah | lunas | Dulu lari ke sana kemari dikejar penagih utang. Sekarang tenang di rumah.
 Domba itu keluar dari tukang cukur tanpa... | bulu | malu | Dia malah minta difoto dari samping.
 Setelah sebulan diet, Budi jadi makin... | kurus | lurus | Jalannya ke kulkas. Dulu masih pura-pura ambil minum.
+Kapal itu karam di tengah laut karena... | badai | lalai | Kaptennya memancing lewat lubang di lantai, lalu lupa menutupnya lagi.
+Badan pegal-pegal setelah angkat barang? Yang kamu butuhkan adalah... | obat | otot | Selama ini yang bekerja cuma tulang dan niat.
+Setiap pagi, toko kue itu menghasilkan banyak... | roti | rugi | Yang jaga toko sarapannya di situ juga.
+Beruang itu berdiri di depan sarang lebah. Dia mau... | madu | maju | Antreannya panjang. Di depannya masih ada tiga beruang lagi.
+Ada yang berenang di kolam sambil mengomel. Itu pasti... | bebek | nenek | Sandalnya hanyut, dan yang disalahkan Kakek.
+Jam lima pagi sudah berisik membangunkan orang serumah. Itu suara... | ayam | ayah | Ayamnya sendiri masih tidur.
+Butuh tiga jam mendaki untuk sampai ke puncak... | gunung | gudang | Barangnya ditumpuk sejak Kakek masih bujangan.
+Di pelabuhan, semua orang bertanya ... berangkat. | kapal | kapan | Kapalnya sudah kelihatan dari tadi. Jamnya yang belum.
+Maling itu batal masuk rumah karena terhalang... | pagar | pasar | Ada pasar malam di ujung jalan. Dia jajan, kekenyangan, lalu pulang.
+Di hari jadi mereka, dia datang ke rumah pacarnya membawa... | bunga | buaya | Katanya ingin beda dari yang lain. Ya, memang beda.
+Kata dokter gigi, yang bermasalah itu bagian... | gigi | gaji | Giginya sehat semua. Yang bikin ngilu tagihannya.
+Penjaga gawang itu gagal menangkap... | bola | bolu | Ibunya melempar bekal dari tribun. Padahal masih hangat.
+Penyerang itu menangis tersedu-sedu di depan... | gawang | bawang | Pertandingannya sudah selesai. Dia sedang membantu ibunya di dapur.
+Bus tua itu masih bisa berjalan karena ada... | sopir | sihir | Sopirnya turun beli gorengan dari tadi. Jangan tanya-tanya.
+Terlalu lama berdiri di kebun bunga, akhirnya saya diserang... | lebah | lelah | Lebahnya ramah. Umur saya yang tidak.
+Burung itu mengumpulkan ranting, jerami, dan sisa kain untuk membuat... | sarang | sarung | Sarangnya sudah jadi, tetapi anaknya kedinginan.
+Pulang dari pantai, yang masih menempel di kaki saya adalah... | pasir | kasir | Es kelapanya belum saya bayar.
+Berjalan di pantai malam-malam, kaki saya tersandung... | batu | bahu | Pemiliknya sedang tidur di pasir. Sekarang sudah bangun.
+Ada keributan di sekolah. Rupanya ada yang pecah, yaitu... | gelas | kelas | Separuh mau belajar, separuh mau pulang.
+Seharian di taman safari, semua pengunjung menunggu munculnya... | singa | senja | Singanya tidur terus. Akhirnya yang difoto matahari terbenam.
+Mobil kami berhenti di tengah hutan karena di depan ada... | macan | macet | Macannya sudah lewat. Yang memotret belum selesai.
+Di undangannya tertulis: datang jam tujuh, ada... | pesta | pasta | Cuma pasta. Setelah piringnya kosong, semua disuruh pulang.
+Nenek menyapu rumah dan menyeduh teh, sebab sebentar lagi datang... | tamu | tahu | Masih panas, baru diangkat dari wajan. Tehnya buat teman makan.
+Yang membuat penumpang tenang selama terbang adalah... | pilot | pijat | Pramugaranya dulu tukang urut.
+Sampai di puncak gunung, saya tidak melihat apa-apa karena... | kabut | takut | Mata saya sudah tertutup sejak dari bawah.
+Kakek tidak mau memanjat pohon lagi karena takut... | jatuh | jenuh | Hari ini saja sudah tujuh kali.
+Pelari itu menang karena larinya paling... | cepat | tepat | Peserta lain lari ke arah yang salah.
+Setelah makan ramai-ramai di restoran, tibalah saatnya semua orang... | bayar | bubar | Tinggal kamu yang masih duduk di meja. Selamat.
+Teman lama tiba-tiba menelepon. Ujung-ujungnya pasti minta... | utang | ulang | Sinyalnya jelek. "Halo? Tadi bilang apa?"
+Gajinya kecil, tetapi bisa punya tiga mobil. Orangnya pasti... | hemat | hebat | Tiga-tiganya belum lunas, dan penagihnya belum pernah berhasil menemukan dia.
+Dari tadi Budi tidak mau berdiri dari kursinya karena... | malas | mulas | Bergerak sedikit saja, urusannya bisa panjang.
+Baru sesuap sambal, Kakek langsung melompat dari kursi. Penyebabnya... | pedas | pegas | Pegas kursinya copot. Sambalnya biasa saja.
+Semangka itu cuma saya cicipi sedikit. Ternyata sudah... | manis | habis | Sedikit-sedikit, tetapi dari jam dua siang.
+Kakek selalu memakai topi karena kepalanya... | botak | kotak | Rambutnya lebat. Topinya harus dipesan khusus.
 `;
 export const SOAL = BARIS.trim().split('\n');
 export const urai = (baris) => { const [q, trap, text, why] = baris.split('|').map((s) => s.trim()); return { q, trap, text, why }; };
