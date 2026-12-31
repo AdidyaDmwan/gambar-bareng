@@ -11,14 +11,14 @@ for (const f of ['style.css', 'app.js']) assert.ok(html.includes(`"/v/${v}/${f}"
 // CSS lama terkirim sekali: halaman harus memperbaiki dirinya sendiri
 let basi = 0;
 await lap.route('**/style.css', async (r) => { if (basi++) return r.continue(); await r.fulfill({ contentType: 'text/css', body: ':root { --versi: lama; } .feed { color: red; }' }); });
-await lap.goto(lap.url()); await lap.waitForFunction((v) => document.body.dataset.screen === 'lobby' && getComputedStyle(document.documentElement).getPropertyValue('--versi').trim() === v, v);
+await lap.goto(lap.url()); await lap.waitForFunction((v) => document.body?.dataset.screen === 'lobby' && getComputedStyle(document.documentElement).getPropertyValue('--versi').trim() === v, v);
 assert.equal(basi, 2); assert.equal(await muat(lap), 'reload');
 await lap.unroute('**/style.css');
 // Server sudah versi baru sementara halaman masih lama
 let lama = true;
 await lap.routeWebSocket(/\/ws\//, (ws) => { const s = ws.connectToServer(); s.onMessage((d) => { ws.send(lama && d !== 'pong' ? d.replace(`"v":"${v}"`, '"v":"baru"') : d); if (d.includes('"v":')) lama = false; }); });
 await lap.evaluate(() => sessionStorage.clear());
-await lap.goto(lap.url()); await lap.waitForFunction(() => performance.getEntriesByType('navigation')[0].type === 'reload' && document.querySelector('#roomCode').textContent);
+await lap.goto(lap.url()); await lap.waitForFunction(() => performance.getEntriesByType('navigation')[0].type === 'reload' && document.querySelector('#roomCode')?.textContent);
 assert.equal(lama, false);
 
 // Layar laptop besar, dan laptop kecil

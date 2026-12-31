@@ -20,7 +20,7 @@ export const lap = await open({ viewport: { width: 1366, height: 650 } });
 export const jaringan = { link: null, cut: false }; // sambungan HP yang bisa diputus oleh tes
 await hp.routeWebSocket(/\/ws\//, (ws) => { if (jaringan.cut) return ws.close(); jaringan.link = ws; ws.connectToServer(); });
 export const shot = (n) => Promise.all([hp.screenshot({ path: `${OUT}${n}-hp.png` }), lap.screenshot({ path: `${OUT}${n}-laptop.png` })]);
-export const on = (p, s) => p.waitForFunction((s) => document.body.dataset.screen === s, s, { timeout: 15000 });
+export const on = (p, s) => p.waitForFunction((s) => document.body?.dataset.screen === s, s, { timeout: 15000 });
 export const pixels = (p, id) => p.evaluate((id) => { const d = document.querySelector(id).getContext('2d').getImageData(0, 0, 1000, 1000).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h; }, id);
 export const same = async (a, ia, b, ib, why) => { for (let i = 0; i < 20; i++) { if (await pixels(a, ia) === await pixels(b, ib)) return; await a.waitForTimeout(100); } assert.fail(why); };
 export const line = async (p, pts) => {

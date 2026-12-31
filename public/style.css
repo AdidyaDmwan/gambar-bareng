@@ -14,7 +14,7 @@ body {
 /* Latar: berkas sinar bata di semua layar, krem berbintik di lobi. */
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: repeating-conic-gradient(from 4deg at 50% 45%, var(--brick) 0 9deg, var(--brick2) 9deg 18deg); }
 body:is([data-screen=lobby], [data-screen=memuat])::before { background: radial-gradient(#fbdc9c 4px, transparent 4.6px) 0 0 / 36px 36px, radial-gradient(#fbdc9c 2.4px, transparent 3px) 18px 18px / 36px 36px, var(--cream); }
-.stage { min-height: 100dvh; display: grid; place-items: center; padding: 14px 12px max(14px, env(safe-area-inset-bottom)); }
+.stage { overflow-x: clip; min-height: 100dvh; display: grid; place-items: center; padding: 14px 12px max(14px, env(safe-area-inset-bottom)); }
 [data-on] { display: none; }
 body[data-screen=lobby] [data-on=lobby], body[data-screen=setup] [data-on=setup], body[data-screen=reveal] [data-on=reveal], body[data-screen=final] [data-on=final] { display: grid; }
 body[data-screen=countdown] [data-on=countdown], body[data-screen=draw] [data-on=draw] { display: grid; }
@@ -233,4 +233,13 @@ body.inroom:not([data-screen=draw], .chatting) .float { display: grid; } body.in
 @keyframes blink { 50% { opacity: .15; } }
 @media (min-width: 700px) { .chat { inset: 14px 14px 14px auto; width: 344px; height: auto; border-bottom: 4px solid var(--ink); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); } }
 @media (min-width: 1100px) and (min-height: 520px) { body.chatting { --side: 366px; } body.chatting .stage { padding-right: calc(var(--side) + 12px); } body.chatting .peek.right { display: none; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+/* Gerak (gerak.js). Hanya transform dan opacity, dan tidak pernah menghalangi sentuhan. */
+.tirai, .ciprat, .sobek { position: fixed; left: 0; top: 0; pointer-events: none; }
+.tirai { z-index: 30; right: 0; height: 50.5%; background: var(--ink); } .tirai.atas { transform-origin: top; } .tirai.bawah { top: auto; bottom: 0; transform-origin: bottom; } .tirai.garis { top: calc(50% - 4px); height: 8px; background: var(--cream); }
+.ciprat { z-index: 18; width: 14px; height: 6px; margin: -3px 0 0; background: var(--ink); border-radius: 3px; transform-origin: 0 50%; }
+.sobek { z-index: 13; width: 16px; height: 20px; border: 3px solid var(--ink); border-radius: 3px; } .sobek.krayon { width: 10px; height: 32px; border-radius: 6px 6px 2px 2px; }
+.mask .baru { animation: flip .4s; }
+.cast > div, .seat .art, .setup .lizard, .soon > div { cursor: pointer; }
+.cover-art .art, #featureArt .art { transition: transform .22s cubic-bezier(.2, 1.7, .4, 1); }
+@media (hover: hover) { .game:hover .cover-art .art { transform: rotate(-3deg) scale(1.07); } .game:nth-child(even):hover .cover-art .art { transform: rotate(3deg) scale(1.07); } .feature:has(.btn:hover) #featureArt .art { transform: rotate(2deg) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .game .cover-art .art, .feature #featureArt .art { transform: none !important; } }

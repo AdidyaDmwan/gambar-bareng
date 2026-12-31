@@ -4,6 +4,7 @@ import { PERMAINAN, permainan } from './permainan.js';
 import { Net } from './net.js';
 import { Chat } from './chat.js';
 import { VERSI } from './versi.js';
+import { geleng, hentak, pesta, tempel } from './gerak.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -258,7 +259,20 @@ function onState(m) {
   ({ lobby: showLobby, setup: showSetup, countdown: showDraw, draw: showDraw, reveal: () => showReveal(changed), final: () => changed && laterAlbum() }[m.phase])?.();
   if (changed && m.phase === 'draw' && (m.game === 'tebak' || quiz()) && !iDraw()) { $('#guess').value = ''; if (matchMedia('(pointer: fine)').matches && !chat.busy()) $('#guess').focus(); }
   if (changed && m.phase !== 'draw') $('#guess').blur();
+  react(old, changed);
   chat.update();
+}
+/** Gerak yang menanggapi kejadian di permainan. Keadaan pertama setelah memuat halaman tidak dirayakan. */
+function react(old, changed) {
+  if (!old) return;
+  if (changed) {
+    const r = S.results[S.round];
+    if (S.phase === 'final' || (S.phase === 'reveal' && r && r.by !== null)) pesta();
+    return;
+  }
+  if (S.phase === 'draw' && S.guesses.length > old.guesses.length && (quiz() ? S.guesses.at(-1).by === S.you : solo() && !iDraw())) geleng($('#guessForm .btn'));
+  const was = old.stickers[S.round]?.length ?? 0, list = S.stickers[S.round] ?? [];
+  if (S.phase === 'reveal' && list.length > was) tempel($('#revealPair').children[order(S.round).indexOf(list.at(-1).on)]);
 }
 function roundText() {
   if (quiz()) return `Soal ${S.round} dari ${S.rounds}`;
@@ -267,6 +281,10 @@ function roundText() {
 }
 function showMask(el, mask) {
   el.replaceChildren(...mask.split(' ').map((w) => { const s = document.createElement('span'); s.className = 'mask'; s.append(...[...w].map((c) => Object.assign(document.createElement('i'), { textContent: c === '_' ? '' : c, className: c === '-' ? 'dash' : '' }))); return s; }));
+  // Huruf bantuan yang baru terbuka membalik sekali.
+  const lama = el.dataset.mask ?? '';
+  if (lama.length === mask.length) el.querySelectorAll('i').forEach((i, n) => { if (i.textContent && lama.replace(/ /g, '')[n] === '_') i.classList.add('baru'); });
+  el.dataset.mask = mask;
   el.setAttribute('aria-label', `Kata dengan ${mask.replace(/[ -]/g, '').length} huruf`);
 }
 function showPrompt(el) {
@@ -370,7 +388,10 @@ $('#share').onclick = async () => {
 setInterval(() => {
   if (!S) return;
   const left = Math.max(0, S.endsAt - now());
-  if (S.phase === 'countdown') $('#count').textContent = $('#handCount').textContent = Math.max(1, Math.min(5, Math.ceil(left / 1000)));
+  if (S.phase === 'countdown') {
+    const n = String(Math.max(1, Math.min(5, Math.ceil(left / 1000))));
+    if ($('#count').textContent !== n) { $('#count').textContent = $('#handCount').textContent = n; hentak($('#count')); hentak($('#handCount')); }
+  }
   if (S.phase !== 'draw') return;
   const sec = Math.ceil(left / 1000);
   $('#clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
