@@ -361,7 +361,7 @@ $('#again').onclick = () => net.send({ t: 'again' });
 $('#share').onclick = async () => {
   const url = `${location.origin}/?room=${S.code}`;
   try {
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Gambreng', text: `Ayo main bareng. Kode: ${S.code}`, url });
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Yuzui', text: `Ayo main bareng. Kode: ${S.code}`, url });
     else { await navigator.clipboard.writeText(url); flash('Tautan disalin.'); }
   } catch (e) { if (e.name !== 'AbortError') flash('Tautan gagal disalin. Sebutkan saja kodenya: ' + S.code); }
 };
@@ -593,7 +593,7 @@ function showReveal(changed) {
   $('#next').disabled = waiting;
   $('#next').textContent = waiting ? `Menunggu ${who(1 - S.you)}…` : S.round < S.rounds ? (quiz() ? 'Soal berikutnya' : S.game === 'tebak' ? 'Kata berikutnya' : 'Ronde berikutnya') : 'Lihat semua hasil';
 }
-document.fonts.load('900 40px Grandstander').finally(() => {
+document.fonts.load('46px Bangers').finally(() => {
   $('#stickers').replaceChildren(...STICKERS.map((s, k) => {
     const b = document.createElement('button'), c = document.createElement('canvas');
     c.width = 260; c.height = 180;
@@ -674,17 +674,17 @@ async function poster(rounds) {
   const c = document.createElement('canvas');
   c.width = W; c.height = y + 60;
   const x = c.getContext('2d');
-  x.fillStyle = '#14444c'; x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = '#0f3239'; x.lineWidth = 6;
+  x.fillStyle = '#8f3d22'; x.fillRect(0, 0, c.width, c.height);
+  x.strokeStyle = '#994528'; x.lineWidth = 6;
   for (let i = 0; i < c.height; i += 110) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
-  await document.fonts.load('900 40px Grandstander');
+  await Promise.all(['46px Bangers', '800 48px Nunito'].map((f) => document.fonts.load(f)));
   const art = await Promise.all([0, 1].map(async (s) => { if (!faces[s]) return svgImage(PAIR[s](s ? 'senang' : 'kaget')); const i = new Image(); i.src = faces[s]; await i.decode(); return i; }));
   const stamp = (img, bx, by) => { const k = Math.min(180 / img.width, 216 / img.height), w = img.width * k, h = img.height * k; x.drawImage(img, bx + (180 - w) / 2, by + (216 - h) / 2, w, h); };
   for (const { title, head, top, sheets } of list) {
     x.textAlign = 'center'; x.textBaseline = 'middle';
     if (title) {
       stamp(art[0], 50, top + 26); stamp(art[1], W - 230, top + 26);
-      x.fillStyle = '#ffc93c'; x.font = '900 68px Grandstander, sans-serif';
+      x.fillStyle = '#ffdc3d'; x.font = '76px Bangers, sans-serif';
       const rows = wrap(x, title, W - 520);
       rows.forEach((t, i) => x.fillText(t, W / 2, top + head / 2 + 8 + (i - (rows.length - 1) / 2) * 76, W - 480));
     }
@@ -693,12 +693,12 @@ async function poster(rounds) {
       x.fillStyle = INK; x.fillRect(px - 4, py - 4, P + 22, P + 22);
       x.drawImage(s.c, px, py, P, P);
       x.strokeStyle = INK; x.lineWidth = 10; x.strokeRect(px, py, P, P);
-      x.fillStyle = '#fff'; x.font = '800 48px Grandstander, sans-serif';
+      x.fillStyle = '#fff'; x.font = '800 48px Nunito, sans-serif';
       x.fillText(s.name, px + P / 2, py + P + 66, P);
     });
   }
-  x.fillStyle = '#a5d8cf'; x.font = '700 32px Grandstander, sans-serif';
-  x.fillText('Gambreng, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, c.height - 38);
+  x.fillStyle = '#ffe2b0'; x.font = '700 32px Nunito, sans-serif';
+  x.fillText('Yuzui, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), W / 2, c.height - 38);
   return c;
 }
 async function download(rounds) {
@@ -707,7 +707,7 @@ async function download(rounds) {
   if (!blob) return flash('Gambarnya gagal dibuat. Coba unduh per ronde.');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `gambreng-${new Date().toLocaleDateString('sv')}-${S.phase === 'final' && rounds.length === S.rounds ? 'semua' : 'ronde-' + rounds[0]}.png`;
+  a.download = `yuzui-${new Date().toLocaleDateString('sv')}-${S.phase === 'final' && rounds.length === S.rounds ? 'semua' : 'ronde-' + rounds[0]}.png`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }

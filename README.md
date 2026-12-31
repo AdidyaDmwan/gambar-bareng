@@ -1,4 +1,4 @@
-# Gambreng
+# Yuzui
 
 Tempat main jarak jauh untuk dua orang, lewat browser di HP atau laptop. Nama, karakter, dan gambarnya orisinal.
 
@@ -60,4 +60,4 @@ Di Tebak Gambar, pesan penggambar yang memuat kata rahasia ditolak server. Voice
 
 Di Pintu Ngeles, pesan yang memuat jawaban benar ditolak selama soal berjalan. Voice note tetap boleh, karena belum ada pemain yang tahu jawabannya.
 
-Room menyimpan 100 pesan dan 30 voice note terakhir. Server menyimpan gambar dan obrolan sementara, lalu menghapusnya setelah room tidak dipakai sekitar 24 jam. Font Grandstander memakai lisensi OFL (`public/fonts/OFL.txt`).
+Room menyimpan 100 pesan dan 30 voice note terakhir. Server menyimpan gambar dan obrolan sementara, lalu menghapusnya setelah room tidak dipakai sekitar 24 jam. Font Bangers, Nunito, dan VT323 memakai lisensi OFL (`public/fonts/OFL.txt`).

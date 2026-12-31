@@ -151,7 +151,7 @@ export function drawSticker(ctx, k, x, y, size, deg = 0) {
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = s.fg;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = "900 40px Grandstander, sans-serif";
+  ctx.font = "46px Bangers, sans-serif";
   ctx.fillText(s.label, 0, 4, 156);
   ctx.restore();
 }

@@ -110,7 +110,7 @@ export class Chat {
       b.lastElementChild.hidden = !n; b.lastElementChild.textContent = n > 9 ? '9+' : n;
       b.setAttribute('aria-label', n ? `Buka obrolan, ${n} pesan baru` : 'Buka obrolan');
     }
-    document.title = n ? `(${n}) Gambreng` : 'Gambreng';
+    document.title = n ? `(${n}) Yuzui` : 'Yuzui';
   }
 
   // ---------- tampilan ----------
