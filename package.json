@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
-    "test": "node --test test/play.mjs test/lobi.mjs test/tebak.mjs test/lanjut.mjs test/versi.mjs test/obrolan.mjs test/ngeles.mjs test/gerak.mjs"
+    "test": "node --test --test-concurrency=4 test/play.mjs test/lobi.mjs test/tebak.mjs test/lanjut.mjs test/versi.mjs test/obrolan.mjs test/ngeles.mjs test/gerak.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.66.1",
