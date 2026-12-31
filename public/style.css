@@ -78,7 +78,7 @@ input { width: 100%; background: #fff; border: 4px solid var(--ink); border-radi
 .cover-art { width: 100%; background: var(--cream); border: 3px solid var(--ink); border-radius: 12px; padding: 8px 16px; margin-bottom: 9px; } .cover-art .art { max-width: 240px; margin: auto; } .game b { font: 400 1.5rem/1.2 var(--judul); letter-spacing: .03em; } .game small { font-size: .92rem; } .game em { position: absolute; top: 18px; left: 20px; font-style: normal; font-weight: 800; font-size: .85rem; background: var(--lamp); border: 3px solid var(--ink); border-radius: 9px; padding: 1px 9px; }
 .soon { border-style: dashed; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 18px; } .soon div { width: 88px; flex: none; animation: shiver 2.6s infinite; } .soon p { max-width: 300px; } .soon b { display: block; font: 400 1.6rem/1.2 var(--judul); letter-spacing: .03em; }
 .foot { display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--soil); color: var(--cream); border: 4px solid var(--ink); border-radius: 16px; padding: 12px 18px; } .foot svg { width: 34px; flex: none; }
-@media (max-width: 600px) { .scene { background-position-x: 45%; } .scene h2 { left: 16px; top: 16px; max-width: 58%; } }
+@media (max-width: 600px) { .scene { background-position-x: 45%; } .scene h2 { left: 16px; top: 16px; max-width: 54%; } }
 @media (min-width: 820px) { .columns { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .feature { grid-template-columns: 1fr 1.05fr; padding: 24px 28px; } .games { grid-template-columns: repeat(2, 1fr); } .soon { grid-column: 1 / -1; } .bar { padding-inline: 20px; } .btn.dark { font-size: 1rem; } }
 @media (min-width: 1040px) { .games { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 dialog { border: 0; padding: 8px; background: none; margin: auto; width: min(100vw - 16px, 420px); max-width: none; color: inherit; } dialog::backdrop { background: rgb(58 24 12 / .74); } dialog form { display: grid; gap: 9px; } dialog h2 { font-size: 1.9rem; } dialog .btn.red { margin-top: 8px; } dialog .link { color: var(--ink); } #profileFace { width: 112px; margin: auto; }
@@ -242,4 +242,19 @@ body.inroom:not([data-screen=draw], .chatting) .float { display: grid; } body.in
 .cast > div, .seat .art, .setup .lizard, .soon > div { cursor: pointer; }
 .cover-art .art, #featureArt .art { transition: transform .22s cubic-bezier(.2, 1.7, .4, 1); }
 @media (hover: hover) { .game:hover .cover-art .art { transform: rotate(-3deg) scale(1.07); } .game:nth-child(even):hover .cover-art .art { transform: rotate(3deg) scale(1.07); } .feature:has(.btn:hover) #featureArt .art { transform: rotate(2deg) scale(1.04); } }
+/* Amplop di lobi: tergantung di dalam layar TV, jadi tidak pernah menutupi tombol. */
+.amplop { --w: 62px; position: relative; display: block; width: var(--w); aspect-ratio: 120 / 170; } .amplop > * { position: absolute; left: 0; width: 100%; } .amplop .badan { bottom: 0; } .amplop .tutup { top: 0; transform-origin: 50% 3%; }
+.amplop .kartu { left: 10%; width: 80%; top: 8%; height: 84%; background: var(--cream); border: 4px solid var(--ink); border-radius: 8px; } .gantungan .kartu { display: none; }
+.gantungan:disabled { visibility: hidden; } .gantungan { position: absolute; z-index: 1; top: -4px; right: 7%; padding: 30px 6px 4px; background: none; border: 0; display: grid; justify-items: center; transform-origin: 50% 0; animation: jatuh .7s cubic-bezier(.2, 1.5, .4, 1), ayun 2.4s .7s ease-in-out infinite; }
+.gantungan::before { content: ''; position: absolute; top: 0; height: 34px; width: 4px; background: #ffcf4a; border-inline: 1px solid var(--ink); } .gantungan b { margin-top: -10px; z-index: 1; background: var(--lamp); border: 3px solid var(--ink); border-radius: 9px; padding: 1px 8px; font: 400 1.05rem/1.2 var(--judul); letter-spacing: .03em; rotate: -4deg; white-space: nowrap; }
+@media (max-width: 600px) { .gantungan { right: 1%; } }
+@media (min-width: 820px) { .gantungan .amplop { --w: 88px; } }
+@keyframes jatuh { from { transform: translateY(-120%); } } @keyframes ayun { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+dialog.titipan { width: 100vw; height: 100dvh; max-height: none; padding: 0; overflow: hidden; outline: 0; } dialog.titipan[open] { display: grid; place-items: center; }
+.titipan .amplop { --w: min(56vw, 34dvh, 260px); perspective: 900px; animation: angkat .4s cubic-bezier(.2, 1.5, .4, 1); } .titipan .tutup { animation: buka .45s .4s ease-in forwards; } .titipan .kartu { animation: keluar .5s .75s ease-out both; }
+@keyframes angkat { from { transform: translateY(-30vh) scale(.4); } } @keyframes buka { to { transform: rotateX(178deg); z-index: -1; } } @keyframes keluar { to { transform: translateY(-34%); } }
+.titipan.isi { background: #000; cursor: pointer; } .titipan.isi::backdrop { background: #000; }
+.titipan img { width: 100vw; height: 100dvh; object-fit: cover; object-position: 50% 42%; animation: terjang .17s cubic-bezier(.3, 0, .2, 1), getar .09s .17s 9 alternate, dekat 2.4s .98s ease-out forwards; }
+@media (min-aspect-ratio: 1) { .titipan img { object-fit: contain; scale: 1.25; } }
+@keyframes terjang { from { transform: scale(.12); } } @keyframes getar { from { transform: scale(1.08) translate(-1.6%, 1%) rotate(-1.2deg); } to { transform: scale(1.12) translate(1.6%, -1%) rotate(1.2deg); } } @keyframes dekat { from { transform: scale(1.08); } to { transform: scale(1.3); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .game .cover-art .art, .feature #featureArt .art { transform: none !important; } }

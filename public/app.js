@@ -5,6 +5,7 @@ import { Net } from './net.js';
 import { Chat } from './chat.js';
 import { VERSI } from './versi.js';
 import { geleng, hentak, pesta, tempel } from './gerak.js';
+import './titipan.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];

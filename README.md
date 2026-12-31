@@ -39,7 +39,7 @@ npm run dev
 
 Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendirian, buka jendela kedua dalam mode samaran.
 
-`npm test` menjalankan delapan tes sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
+`npm test` menjalankan sembilan tes sekaligus, masing-masing dengan dua browser. Isi `CHROME` dengan lokasi Chrome, dan biarkan `npm run dev` tetap berjalan.
 
 ## Isi folder
 
@@ -53,6 +53,7 @@ Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendiri
 - `public/board.js`: kanvas, kuas, ember warna, dan undo
 - `public/chat.js`: chat dan voice note
 - `public/gerak.js`: animasi dan umpan balik sentuhan, mati otomatis kalau perangkat meminta gerak dikurangi
+- `public/titipan.js`, `public/bunyi.js`: amplop di lobi. Baris `SERING` mengatur seberapa sering ia muncul lagi di perangkat yang sama
 - `public/app.js`, `public/style.css`: tampilan
 
 Lewat tombol profil di lobi, setiap pemain bisa memakai gambar dari perangkatnya sebagai karakter. Gambar itu tersimpan di browser pemain dan di room, tidak pernah di repo ini.
