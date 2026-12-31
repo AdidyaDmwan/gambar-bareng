@@ -49,7 +49,9 @@ Buka http://localhost:8787 dengan kata sandi `coba-lokal`. Untuk bermain sendiri
 - `public/permainan.js`: daftar permainan di lobi dan pilihan pengaturannya
 - `src/room.js`: aturan permainan, waktu, dan sinkronisasi
 - `src/worker.js`, `src/auth.js`: kunci kata sandi dan alamat halaman
-- `public/art.js`: karakter dan stiker
+- `public/art.js`: tokoh, sampul, dan stiker
+- `public/tokoh/`: gambar tokoh hasil render dan letak matanya
+- `seni/tokoh.py`: bentuk ketiga tokoh, dirender dengan Blender. `pip install bpy pillow`, lalu `python3 seni/tokoh.py hasil` dan `python3 seni/pasang.py hasil`
 - `public/board.js`: kanvas, kuas, ember warna, dan undo
 - `public/chat.js`: chat dan voice note
 - `public/gerak.js`: animasi dan umpan balik sentuhan, mati otomatis kalau perangkat meminta gerak dikurangi

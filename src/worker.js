@@ -4,6 +4,7 @@ export { Room } from './room.js';
 
 // File yang boleh dimuat sebelum masuk, karena dipakai halaman kata sandi.
 const OPEN_FILES = new Set(['/style.css', '/art.js', '/login.js', '/robots.txt', '/icon.svg', '/luar.svg', '/fonts/bangers-latin-400-normal.woff2', '/fonts/nunito-latin-wght-normal.woff2', '/fonts/vt323-latin-400-normal.woff2']);
+const TOKOH = /^\/tokoh\/([a-z]+-[a-z]+\.webp|mata\.js)$/;
 const ROOM = /^[A-Z]{4}$/;
 const MAX_VOICE = 1_200_000;
 
@@ -17,7 +18,7 @@ async function route(request, env) {
   const url = new URL(request.url);
   // /v/<versi>/app.js berisi file yang sama dengan /app.js, tetapi alamatnya baru di setiap deploy.
   const path = url.pathname.replace(/^\/v\/[\w-]+(?=\/)/, '');
-  if (OPEN_FILES.has(path)) return asset(env, url, path, request);
+  if (OPEN_FILES.has(path) || TOKOH.test(path)) return asset(env, url, path, request);
 
   const secret = env.SITE_PASSWORD;
   if (!secret) return new Response('SITE_PASSWORD belum diatur. Lihat README.', { status: 503 });
@@ -70,7 +71,11 @@ async function asset(env, url, path, request) {
     const css = await (await env.ASSETS.fetch(new Request(new URL(path, url)))).text();
     return new Response(`${css}\n:root { --versi: ${v}; }\n`, { headers: { ...fresh, 'Content-Type': 'text/css; charset=utf-8' } });
   }
-  return env.ASSETS.fetch(new Request(new URL(path, url), request));
+  const res = await env.ASSETS.fetch(new Request(new URL(path, url), request));
+  // Gambar tokoh disimpan perangkat selama versinya sama, supaya tidak berkedip saat layar berganti.
+  if (!path.endsWith('.webp') || !res.ok || !url.pathname.startsWith(`/v/${v}/`)) return res;
+  const simpan = new Response(res.body, res); simpan.headers.set('Cache-Control', 'private, max-age=31536000, immutable');
+  return simpan;
 }
 
 async function page(env, url, file, status) {

@@ -11,8 +11,8 @@ document.getElementById('login').addEventListener('submit', async (e) => {
     const res = await fetch('/masuk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sandi: document.getElementById('sandi').value }) });
     if (res.ok) return location.reload();
     error.textContent = (await res.json()).error;
-    document.querySelector('[data-art=kakek]').innerHTML = kakek('kaget');
-    document.querySelector('[data-art=nenek]').innerHTML = nenek('kaget');
+    document.querySelector('[data-art=kakek]').innerHTML = kakek('marah');
+    document.querySelector('[data-art=nenek]').innerHTML = nenek('senang');
   } catch { error.textContent = 'Tidak tersambung. Periksa internetmu, lalu coba lagi.'; }
   button.disabled = false;
 });

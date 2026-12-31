@@ -14,6 +14,17 @@ const mata = () => lap.evaluate(() => document.querySelector('.cast .art').style
 await lap.mouse.move(1300, 200); await lap.waitForTimeout(100); assert.equal(await mata(), '4.0px');
 await lap.mouse.move(5, 200); await lap.waitForTimeout(100); assert.ok(parseFloat(await mata()) < 0);
 await lap.click('.cast > div', { force: true }); await ada(lap, 'lobby', 'kakek');
+// Tokoh yang diketuk marah sebentar, lalu kembali. Semua gambar tokoh termuat dan bisa masuk ke gambar unduhan.
+const wajah = (m) => lap.waitForFunction((m) => document.querySelector('.cast image').href.baseVal.includes(`kakek-${m}`), m);
+await wajah('marah'); await wajah('senang');
+assert.deepEqual(await lap.evaluate(async () => {
+  const { kakek, nenek, kadal, cicak, svgImage } = await import('/art.js'), gagal = [];
+  for (const [f, moods] of [[kakek, ['biasa', 'kaget', 'marah', 'senang']], [nenek, ['biasa', 'kaget', 'marah', 'senang']], [kadal, ['biasa', 'kaget', 'marah', 'senang']], [cicak, ['biasa']]]) for (const m of moods) {
+    const x = Object.assign(document.createElement('canvas'), { width: 50, height: 60 }).getContext('2d'); x.drawImage(await svgImage(f(m)), 0, 0, 50, 60);
+    if (x.getImageData(0, 0, 50, 60).data.filter((v, i) => i % 4 === 3 && v > 200).length < 300) gagal.push(m);
+  }
+  return gagal;
+}), []);
 await buka('tebak'); await ada(lap, 'lobby', 'ciprat'); await ada(hp, 'setup', 'tirai');
 await hp.waitForTimeout(120); await hp.locator('.setup .lizard').click({ force: true }); await ada(hp, 'setup', 'kadal'); await hp.waitForTimeout(700);
 assert.equal(await hp.evaluate(() => document.documentElement.scrollWidth <= screen.width), true, 'kadal membuat halaman melebar');
