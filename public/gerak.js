@@ -1,5 +1,7 @@
 // Semua gerak tambahan Yuzui, ditulis sendiri tanpa pustaka. Hanya transform dan opacity yang dianimasikan supaya ringan di HP.
 // Layar menggambar dan menebak sengaja tenang: tidak ada yang bergerak di atas kertas atau kolom tebakan.
+import { ekspresi } from './art.js';
+
 const tenang = matchMedia('(prefers-reduced-motion: reduce)');
 const diam = () => tenang.matches || document.hidden;
 const layar = () => document.body.dataset.screen;
@@ -50,13 +52,13 @@ addEventListener('pointerdown', (e) => {
 // Tokoh yang diketuk melompat. Kadal penakut lari keluar, lalu mengintip lagi.
 addEventListener('click', (e) => {
   const kadal = e.target.closest?.('.setup .lizard, .final > .lizard, .soon > div'), tokoh = e.target.closest?.('.cast > div, .seat .art');
-  if (kadal) main(kadal.firstElementChild, [
+  if (kadal) { ekspresi(kadal.firstElementChild, 'kaget', 1700); main(kadal.firstElementChild, [
     { transform: 'none' }, { transform: 'scale(1.2, .7)', offset: .1 }, { transform: 'translateY(-30%) scale(.8, 1.25)', offset: .22 },
     { transform: 'translateX(120vw) rotate(20deg)', offset: .45 }, { transform: 'translateX(120vw)', offset: .7 }, { transform: 'translateX(24px) rotate(-8deg)', offset: .88 }, { transform: 'none' },
-  ], { duration: 1900, easing: 'ease-in-out' });
-  else if (tokoh) main(tokoh.closest('.cast > div')?.firstElementChild ?? tokoh, [
+  ], { duration: 1900, easing: 'ease-in-out' }); }
+  else if (tokoh) { const art = tokoh.closest('.art') ?? tokoh.querySelector('.art'); if (art) ekspresi(art, art.matches('.kakek') ? 'marah' : 'kaget'); main(tokoh.closest('.cast > div')?.firstElementChild ?? tokoh, [
     { transform: 'none' }, { transform: 'translateY(6%) scale(1.14, .82)', offset: .2 }, { transform: 'translateY(-20%) scale(.9, 1.14) rotate(-4deg)', offset: .5 }, { transform: 'translateY(4%) scale(1.1, .9)', offset: .8 }, { transform: 'none' },
-  ], { duration: 520, easing: 'ease-out' });
+  ], { duration: 520, easing: 'ease-out' }); }
 });
 
 // ---------- kartu permainan masuk saat digulir ----------
