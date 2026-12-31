@@ -28,6 +28,12 @@ function distance(a, b) {
   }
   return row[b.length];
 }
+/** Benar kalau pesan memuat jawabannya sebagai kata utuh. "rapi" tidak dianggap memuat "api". */
+export function memuat(message, answers) {
+  const words = String(message).toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').split(/[^a-z0-9]+/).filter(Boolean), right = answers.map(plain), whole = words.join('');
+  if (right.some((a) => a.length > 4 && whole.includes(a))) return true;
+  return words.some((_, i) => { let run = ''; return words.slice(i).some((w) => right.includes((run += w))); });
+}
 /** 'benar', 'hampir', atau 'salah'. Spasi, tanda hubung, dan huruf besar tidak berpengaruh. */
 export function periksa(guess, answers) {
   const g = plain(guess), right = answers.map(plain);

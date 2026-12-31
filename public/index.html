@@ -2,8 +2,8 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0f3239">
-<title>Gambreng</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#f5a623">
+<title>Yuzui</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/style.css">
 </head>
 <body data-screen="memuat">
 <p class="banner" id="banner" role="status" hidden></p>
@@ -11,11 +11,11 @@
 
   <section class="lobby" data-on="lobby">
     <header class="card bar">
-      <h1 class="logo">Gambreng</h1>
+      <img class="mark" src="/icon.svg" alt="" width="44" height="44"><h1 class="logo">Yuzui</h1>
       <button class="btn dark small" id="openJoin" aria-label="Masuk dengan kode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 8 8M16 16l3-3"/></svg><span class="wide">Masuk dengan kode</span><span class="narrow">Kode</span></button>
       <button class="avatar" id="openProfile" aria-label="Ubah nama dan gambarmu"></button>
     </header>
-    <div class="scene"><h2 id="hello"></h2><div class="cast"><div data-char="0:senang" class="bob"></div><div data-char="1:senang" class="bob late"></div></div></div>
+    <div class="tv"><div class="scene"><h2 id="hello"></h2><div class="cast"><div data-char="0:senang" class="bob"></div><div data-char="1:senang" class="bob late"></div></div></div><div class="knobs" aria-hidden="true"><i></i><i></i><b></b></div></div>
     <div class="columns">
       <article class="card feature" id="feature">
         <div><p class="tag" id="featureTag"></p><h2 id="featureTitle"></h2><p id="featureHint" role="status"></p><button class="btn red" id="featurePlay"></button></div>
@@ -29,6 +29,7 @@
       </article>
     </div>
     <section class="card shelf"><h2>Pilih permainan</h2><div class="games" id="games"></div></section>
+    <footer class="foot"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M13 2l7 8 8-8" fill="none" stroke="#fff8e1" stroke-width="3" stroke-linecap="round"/><rect x="2" y="10" width="36" height="24" rx="6" fill="#8d6e63" stroke="#fff8e1" stroke-width="3"/><rect x="8" y="15" width="17" height="13" rx="4" fill="#ffdc3d"/><circle cx="31" cy="18" r="2" fill="#fff8e1"/><circle cx="31" cy="25" r="2" fill="#fff8e1"/></svg><p>Yuzui, tempat main kalian berdua</p></footer>
   </section>
 
   <section class="setup" data-on="setup">
@@ -54,8 +55,9 @@
   <section class="draw" data-on="draw">
     <header class="top">
       <div class="prompt"><span data-round></span><b data-prompt></b></div>
-      <div class="timer" role="timer"><div data-art="cicak"></div><div class="tail"><i id="tail"></i></div><b id="clock"></b></div>
+      <div class="timer"><div data-art="cicak"></div><div class="tail"><i id="tail"></i></div><b id="clock" role="timer"></b><button class="chatopen" data-chat aria-label="Buka obrolan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 5v-5H4ZM8 9h8M8 12h5"/></svg><i class="unread" hidden></i></button></div>
     </header>
+    <div class="riddle"><div id="door"></div><p id="question"></p><div id="tiles"></div><p id="taunt" role="status"></p></div>
     <figure class="paper mine"><canvas id="mine" aria-label="Kertas gambar"></canvas><div class="handoff" id="handoff" hidden><p id="handText"></p><b id="handCount"></b></div><figcaption data-name="me"></figcaption></figure>
     <figure class="paper theirs" id="theirs"><canvas id="peer" aria-label="Kanvas lawan main"></canvas><div class="cover" id="cover"></div><figcaption data-name="peer"></figcaption></figure>
     <div class="feed" id="feed" aria-live="polite" aria-label="Tebakan"></div>
@@ -80,6 +82,7 @@
   <section class="reveal" data-on="reveal">
     <h2><span data-round></span><b data-prompt></b></h2><p class="verdict" id="verdict"></p>
     <div class="peek left" data-char="0:kaget"></div><div class="peek right" data-char="1:kaget"></div>
+    <div id="answer"></div>
     <div class="pair" id="revealPair"></div>
     <div class="card reactions"><div class="lizard" data-art="kadal:kaget"></div><p id="stickHint"></p><div id="stickers"></div></div>
     <div class="row center"><button class="btn yellow" id="save">Unduh gambar</button><button class="btn red" id="next"></button></div>
@@ -93,6 +96,20 @@
   </section>
 </main>
 
+<button class="chatopen float" data-chat aria-label="Buka obrolan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 5v-5H4ZM8 9h8M8 12h5"/></svg><i class="unread" hidden></i></button>
+<div role="status"><button class="chattoast" id="chatToast" hidden></button></div>
+<aside class="chat" id="chat" aria-label="Obrolan" hidden>
+  <header><h2>Obrolan</h2><button class="round" id="chatClose" aria-label="Tutup obrolan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></header>
+  <div class="chatlog" id="chatLog" role="log" tabindex="0" aria-label="Pesan"></div>
+  <p class="chatnote" id="chatNote" role="status"></p>
+  <form id="chatForm" autocomplete="off">
+    <input id="chatText" maxlength="300" aria-label="Pesanmu" placeholder="Tulis pesan" enterkeyhint="send">
+    <button class="round yellow" type="button" id="recStart" aria-label="Rekam voice note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v10H9ZM5 11c0 9 14 9 14 0M12 18v4"/></svg></button>
+    <button class="round red" id="chatSend" aria-label="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4 21 12 3 20l3-8ZM6 12h7"/></svg></button>
+  </form>
+  <div class="recbar" id="recBar" hidden><i></i><b id="recTime">0:00</b><button class="btn small" id="recCancel">Batal</button><button class="btn red small" id="recSend">Kirim</button></div>
+</aside>
+
 <dialog id="joinBox"><form class="card">
   <h2>Masuk dengan kode</h2>
   <label for="joinName">Namamu</label><input id="joinName" maxlength="14" autocomplete="nickname" required>
@@ -101,7 +118,7 @@
   <button class="btn red">Masuk</button><button type="button" class="link" data-close>Batal</button>
 </form></dialog>
 <dialog id="profileBox"><form class="card">
-  <h2>Kamu di Gambreng</h2>
+  <h2>Kamu di Yuzui</h2>
   <div id="profileFace"></div>
   <div class="row center"><label class="btn yellow small" for="faceFile">Pilih gambar</label><input type="file" id="faceFile" accept="image/*"><button type="button" class="btn small" id="faceReset" hidden>Pakai karakter bawaan</button></div>
   <p class="error" role="alert" id="faceError"></p>
